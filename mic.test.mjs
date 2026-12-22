@@ -31,7 +31,7 @@ test('sample live stream and stop tracks on exit', async () => {
   assert.ok(stopped)
 })
 
-test('a quiet rise registers without counting as a shout after a calibration spike', () => {
+test('a quiet rise registers without breaking a freeze after a calibration spike', () => {
   const mic = new Microphone()
   let rms = .006
   mic.analyser = {getFloatTimeDomainData(a) {
@@ -47,4 +47,22 @@ test('a quiet rise registers without counting as a shout after a calibration spi
   assert.ok(mic.read() > .01 && mic.read() < .16)
   rms = .02
   assert.ok(mic.read() >= .16)
+})
+
+
+test('switching to manual while permission is pending releases a late stream immediately', async () => {
+  const mic = new Microphone()
+  let allow, resume, stopped = false
+  class Suspended extends Context {
+    resume() { return new Promise(resolve => { resume = resolve }) }
+  }
+  const request = mic.open({getUserMedia: () => new Promise(resolve => { allow = resolve })}, Suspended)
+  mic.close()
+  allow({getTracks: () => [{stop: () => { stopped = true }}]})
+  await Promise.resolve()
+  const releasedBeforeResume = stopped
+  resume()
+  await request
+  assert.ok(releasedBeforeResume)
+  assert.equal(mic.active, false)
 })

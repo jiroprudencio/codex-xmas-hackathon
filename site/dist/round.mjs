@@ -100,7 +100,8 @@ export class Round {
     this.left = Math.max(0, this.left - dt)
     if (this.left < 1e-8) return this.finish('timeout')
 
-    this.live = Math.round(volume * 100)
+    // A displayed 16%, 32%, or 54% must actually meet that threshold.
+    this.live = this.phase === 'ship' ? Math.round(volume * 100) : Math.floor(volume * 100)
     switch (this.phase) {
       case 'ship': {
         const [threshold, phase] = events[this.next]
@@ -118,6 +119,7 @@ export class Round {
       case 'pm':
         if (volume < .32) this.still += Math.min(dt, .05)
         else if (this.still >= .14) this.enableDark('volume')
+        else this.still = 0
         break
       case 'conflict':
         // A cheer carried across the checkpoint cannot count as a clap.

@@ -13,16 +13,17 @@ export class Microphone {
   async open(devices = navigator.mediaDevices, Context = window.AudioContext) {
     try {
       this.context = new Context()
-      const ready = this.context.resume()
-      const stream = await devices.getUserMedia({
+      const ready = Promise.resolve(this.context.resume()).then(() => true, () => false)
+      this.stream = await devices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       })
-      this.stream = stream
-      await ready
+      // Manual mode can take over while the permission prompt is open.
       if (!this.context) return this.close()
+      if (!await ready) throw Error('Audio context unavailable')
+      if (!this.context) return
       this.analyser = this.context.createAnalyser()
       this.analyser.fftSize = this.samples.length
-      this.context.createMediaStreamSource(stream).connect(this.analyser)
+      this.context.createMediaStreamSource(this.stream).connect(this.analyser)
     } catch (error) {
       this.close()
       throw error

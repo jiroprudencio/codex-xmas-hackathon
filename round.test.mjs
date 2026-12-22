@@ -205,3 +205,18 @@ test('accuracy counts time inside the band only during shipping', () => {
   r.finish('timeout')
   assert.equal(r.summary.accuracy, 25)
 })
+
+test('the dark mode pause must be continuous, and the meter agrees at the threshold', () => {
+  const r = throughSlack()
+  for (let i = 0; i < 3; i++) r.clap()
+  reach(r, 'pm')
+  play(r, .08, .319)
+  assert.equal(r.live, 31)
+  play(r, .2, .4)
+  play(r, .08, 0)
+  play(r, .02, .5)
+  assert.equal(r.dark, false)
+  play(r, .2, 0)
+  play(r, .01, .32)
+  assert.equal(r.dark, true)
+})
