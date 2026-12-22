@@ -2,12 +2,21 @@ import './logo.mjs'
 import { draw } from './office.mjs'
 import { Round, outcomes, roundSeconds } from './round.mjs'
 import { prompt } from './prompt.mjs'
+import { listenForDarkMode } from './speech.mjs'
 import { Microphone } from './mic.mjs'
 
 const $ = id => document.getElementById(id)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let round, mic, calibration, last, painted, held, previousPhase
 let volume = 0
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+let speechEnabled = false
+let cancelSpeech
+
+function stopSpeech() {
+  cancelSpeech?.()
+  cancelSpeech = null
+}
 
 function text(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value
@@ -30,16 +39,20 @@ function hold(state) {
 }
 
 function reset(error) {
+  stopSpeech()
+  speechEnabled = false
   mic?.close()
   mic = round = previousPhase = null
   calibration = volume = 0
   hold(false)
+  $('summary').hidden = true
+  $('hud').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
     ? 'Try the mic again or choose manual mode to play without audio.'
-    : 'You have 90 seconds. Shout, stomp, hum, clap, and freeze together.')
-  footer('Mic off', 'Audio stays on this device')
+    : 'Shout, clap, and freeze together. Ship in 90 seconds.')
+  footer('Mic off', 'Volume only by default · Speech is optional')
 }
 
 function begin() {
@@ -49,13 +62,22 @@ function begin() {
   $('controls').hidden = false
   $('reset').hidden = false
   text('reset', 'Restart')
-  footer(mic ? 'Mic live' : 'Manual mode', mic ? 'Audio stays on this device' : 'Hold Space for noise · Release for silence')
   updateControls()
   $('title').focus({preventScroll:true})
 }
 
 $('title').tabIndex = -1
-$('start').onclick = async () => {
+$('start').onclick = () => {
+  $('optIn').hidden = !Recognition
+  $('support').hidden = Boolean(Recognition)
+  $('setup').showModal()
+}
+$('local').onclick = () => openMic(false)
+$('optIn').onclick = () => openMic(true)
+
+async function openMic(withSpeech) {
+  $('setup').close()
+  speechEnabled = withSpeech
   const request = mic = new Microphone()
   $('start').hidden = true
   message('Allow microphone access', 'Choose Allow in your browser, or switch to manual mode.')
@@ -79,6 +101,7 @@ $('reset').onclick = () => {
   $('start').focus()
 }
 $('guide').onclick = () => {
+  stopSpeech()
   hold(false)
   $('how').showModal()
 }
@@ -94,19 +117,39 @@ $('full').onclick = async () => {
   } catch { $('full').hidden = true }
 }
 
-const taps = {stomp: 'Stomp · S', conflict: 'Clap · C', pm: 'Dark mode · D'}
+function showSummary(result) {
+  $('hud').hidden = true
+  text('shipped', result.shipped + '% shipped')
+  text('seconds', result.seconds + 's')
+  text('claps', result.claps + '/3')
+  text('darkResult', result.dark)
+  text('freezes', result.freezes + '/3')
+  text('reviews', String(result.reviews))
+  text('lost', result.lost + ' pts')
+  $('summary').hidden = false
+}
 
 function updateControls() {
   const {phase} = round
   const over = outcomes.includes(phase)
-  if (held === 'hum' || phase === 'hum' || taps[phase]) hold(false)
-  $('action').hidden = over || phase === 'success' || (mic && !taps[phase] && phase !== 'hum')
-  text('action', taps[phase] || (phase === 'hum' ? 'Hold to hum · H' : 'Hold for noise'))
-  if (phase === 'success' || over) {
+  stopSpeech()
+  if (phase === 'pm') {
+    cancelSpeech = listenForDarkMode(round, Boolean(mic && speechEnabled), Recognition)
+  }
+  const tap = round.clapping || phase === 'pm'
+  if (tap) hold(false)
+  $('action').hidden = Boolean(round.summary || (mic && !tap))
+  text('action', round.clapping ? 'Clap · C' : phase === 'pm' ? 'Dark mode · D' : 'Hold to shout')
+  if (!mic) footer('Manual mode', 'Space to shout · C to clap · Release to freeze')
+  else footer('Mic live', speechEnabled && !round.dark
+    ? 'Phrase check at 75% · Browser may send audio to vendor'
+    : 'Volume only · Below 16% counts as quiet')
+  if (round.summary) {
+    showSummary(round.summary)
     mic?.close()
     mic = null
     hold(false)
-    footer('Mic off', phase === 'crash' ? 'Local template · No AI used' : 'Audio stays on this device')
+    footer('Mic off', phase === 'crash' ? 'Incident report · Local template' : 'Round complete')
     $('reset').hidden = !over
     text('reset','Play again')
     if (over) $('reset').focus({preventScroll:true})
@@ -114,47 +157,44 @@ function updateControls() {
   previousPhase = phase
 }
 
-function special() {
-  if (round?.phase==='stomp') round.stomp()
-  else if (round?.phase==='conflict') round.clap()
-  else if (round?.phase==='pm') round.darkMode()
-  else return false
+function tapAction() {
+  if (round?.clapping) round.clap()
+  else if (round?.phase === 'pm') round.enableDark('button')
+  else return
   if (round.phase !== previousPhase) updateControls()
-  return true
 }
 
 let pressedAsNoise = false
 const action = $('action')
 action.onpointerdown = event => {
-  pressedAsNoise = !taps[round.phase]
+  pressedAsNoise = !round.clapping && round.phase !== 'pm'
   if (!pressedAsNoise) return
   action.setPointerCapture(event.pointerId)
-  hold(round.phase === 'hum' ? 'hum' : 'noise')
+  hold(true)
 }
 action.onlostpointercapture = () => hold(false)
 action.onclick = event => {
-  if (!event.detail || !pressedAsNoise) special()
+  if (!event.detail || !pressedAsNoise) tapAction()
 }
 action.oncontextmenu = event => event.preventDefault()
 window.addEventListener('keydown', e => {
-  if (!round || $('how').open || e.altKey || e.ctrlKey || e.metaKey || outcomes.includes(round.phase)) return
-  const {phase} = round
+  if (!round || round.summary || $('how').open || e.altKey || e.ctrlKey || e.metaKey) return
   if (e.code === 'Space' && (e.target.tagName !== 'BUTTON' || e.target === action)) {
     e.preventDefault()
-    if (!e.repeat && !special() && !mic) hold(phase === 'hum' ? 'hum' : 'noise')
+    if (e.repeat) return
+    if (round.clapping || round.phase === 'pm') tapAction()
+    else if (!mic) hold(true)
   }
-  if (e.repeat) return
-  if (e.code === 'KeyH' && phase === 'hum') hold('hum')
-  if ((e.code === 'KeyS' && phase === 'stomp') ||
-      (e.code === 'KeyC' && phase === 'conflict') ||
-      (e.code === 'KeyD' && phase === 'pm')) special()
+  if (!e.repeat && ((e.code === 'KeyC' && round.clapping) ||
+    (e.code === 'KeyD' && round.phase === 'pm'))) tapAction()
 })
 window.addEventListener('keyup', e => {
-  if (e.code === 'Space' || (e.code === 'KeyH' && held === 'hum')) hold(false)
+  if (e.code === 'Space') hold(false)
 })
 window.addEventListener('blur', () => hold(false))
 window.addEventListener('pagehide', () => reset())
 document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopSpeech()
   hold(false)
   last = performance.now()
 })
@@ -177,14 +217,18 @@ const loud = meter('volume','loud',18)
 function renderPrompt() {
   $('cue').hidden = !round
   if (!round) return text('spoken', '')
-  const {command, title, hint, count, fill, tone} = prompt(round, !mic, volume)
+  const {command, title, hint, count, fill, tone} = prompt(round, !mic)
   message(title, hint)
   text('command', command)
   text('count', count)
   $('cue').dataset.tone = tone
+  $('cue').classList.toggle('phrase', round.phase === 'pm')
+  if (round.phase === 'pm' && mic && round.speech !== 'listening') {
+    footer('Mic live', 'Volume only · Words are not checked')
+  }
   $('beats').hidden = fill === undefined
   if (fill !== undefined) $('beats').style.setProperty('--filled', Math.round(fill * 100) + '%')
-  text('spoken', command + ' ' + (['stomp','conflict','hum'].includes(round.phase) ? count : ''))
+  text('spoken', command + ' ' + (round.clapping || round.phase === 'pm' ? count : ''))
 }
 
 function frame(now) {
@@ -195,9 +239,12 @@ function frame(now) {
     if (calibration) {
       mic.calibrate()
       calibration = Math.max(0,calibration-dt)
-      if (!calibration) begin()
+      if (!calibration) {
+        mic.finishCalibration()
+        begin()
+      }
     } else if (round) {
-      volume = held === 'hum' ? .42 : mic ? mic.read() : held ? 1 : 0
+      volume = mic ? mic.read() : held ? 1 : 0
       round.tick(dt,volume)
       if (round.phase !== previousPhase) updateControls()
     }

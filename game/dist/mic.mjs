@@ -2,6 +2,7 @@ import { level } from './round.mjs'
 
 export class Microphone {
   floor = .004
+  readings = []
   samples = new Float32Array(2048)
 
   get active() {
@@ -35,8 +36,16 @@ export class Microphone {
 
   calibrate() {
     this.analyser.getFloatTimeDomainData(this.samples)
-    const rms = this.samples.reduce((sum, n) => sum + n * n, 0) / this.samples.length
-    this.floor = this.floor * .93 + Math.min(.04, Math.sqrt(rms) * 1.6) * .07
+    const power = this.samples.reduce((sum, n) => sum + n * n, 0) / this.samples.length
+    this.readings.push(Math.sqrt(power))
+  }
+
+  finishCalibration() {
+    // A brief loud sound near the end must not drown out softer inputs.
+    this.readings.sort((a, b) => a - b)
+    const median = this.readings[Math.floor(this.readings.length / 2)] ?? 0
+    this.floor = median * 1.05
+    this.readings.length = 0
   }
 
   close() {

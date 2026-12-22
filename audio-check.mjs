@@ -30,58 +30,56 @@ document.querySelector('button').onclick = async () => {
   }
   try {
     await mic.open({getUserMedia: async () => dest.stream})
-    await sample(0)
-    mic.calibrate()
-    const quiet = await sample(0)
+    // Simulate a room, then a short spike during a two-second calibration.
+    for (let i=0; i<11; i++) {
+      await sample(i < 10 ? .0085 : .1)
+      mic.calibrate()
+    }
+    mic.finishCalibration()
+    const quiet = await sample(.0085)
+    const buzz = await sample(.0113)
+    log('Room / quiet rise = ' + quiet.toFixed(3) + ' / ' + buzz.toFixed(3))
+    assert(quiet===0 && buzz>.01 && buzz<.16, 'Quiet rise visible and safe during freeze')
     const low = await sample(.03)
     const high = await sample(.2)
     log('Silence / soft / loud = ' + [quiet, low, high].map(n => n.toFixed(3)).join(' / '))
     assert(mic.active && quiet < .16 && low > .16 && high > low, 'Live Web Audio analyser')
     const round = new Round()
-    const drive = (n,v) => {for(let i=0;i<n;i++) round.tick(.02,v)}
+    const drive = (n, v) => { for (let i=0; i<n; i++) round.tick(.02,v) }
     const until = (phase, value) => {
       for (let i=0; i<1500 && round.phase!==phase; i++) round.tick(.02, value)
       assert(round.phase===phase, 'Reached ' + phase)
     }
-    const beats = async (key, n) => {
+    const clapThree = async () => {
       drive(25, high)
-      assert(!round[key], 'Held noise blocked for ' + key)
-      for(let i=1;i<=n;i++) {
-        drive(10,await sample(0))
-        drive(2,await sample(.18))
-        assert(round[key] === i, key + ' ' + i)
+      assert(round.beats===0, 'Continuous sound rejected')
+      const before = round.claps
+      for (let i=1; i<=3; i++) {
+        drive(10, await sample(0))
+        drive(2, await sample(.18))
+        assert(round.claps === before + i, 'Peak ' + i)
       }
     }
-    until('stomp', high)
-    await beats('stomps',2)
     until('review', high)
     assert(round.progress === 17, 'Noisy Slack rollback')
-    until('hum', high)
-    drive(110, high)
-    assert(round.charge===0, 'Loud sound cannot complete the hum')
-    drive(100, await sample(.03))
-    assert(round.phase==='ship', 'Two seconds of moderate sound')
     until('conflict', high)
-    await beats('claps',3)
-    until('wake', high)
-    until('ship', quiet)
-    until('pm', high)
-    round.darkMode()
-    until('wave', high)
-    drive(60, await sample(.18))
-    assert(round.step===1, 'First wave cheer')
-    drive(55, await sample(0))
-    assert(round.step===2, 'Wave freeze')
-    drive(40, await sample(.18))
-    assert(round.phase==='ship', 'Final wave cheer')
+    await clapThree()
+    until('pm', low)
+    drive(25, high)
+    assert(!round.dark, 'Carried-over noise rejected at 75%')
+    drive(15, await sample(0))
+    drive(1, await sample(.10))
+    assert(round.darkMethod==='Volume', 'Dark mode via fresh sound, no speech service')
     until('walk', high)
     until('ship', quiet)
     until('warning', high)
     until('hush', quiet)
-    drive(247,quiet)
+    drive(247, buzz)
     assert(round.phase==='hush', 'Still listening after 4.94 seconds')
-    drive(1,await sample(.05))
+    drive(1, await sample(.05))
     assert(round.phase==='noise', 'Noise fails at 99%')
+    const s = round.summary
+    assert(s.shipped===99 && s.claps===3 && s.freezes===1 && s.reviews===1 && s.lost===8, 'Actual failure summary')
   } catch (err) { log('FAIL ' + err.message) }
   finally {
     mic.close()

@@ -28,7 +28,7 @@
       </nav>
     </header>
     <section aria-label="Deployment game" class="machine">
-      <div class="hud">
+      <div class="hud" id="hud">
         <div class="time">
           <div class="label"><svg><use href="#clock"/></svg>Time left</div>
           <strong id="time" role="timer">01:30</strong>
@@ -42,6 +42,20 @@
           <div class="track" id="volume" role="meter" aria-valuemin="0" aria-valuemax="100" aria-label="Room volume" aria-valuenow="0"></div>
         </div>
       </div>
+      <section id="summary" aria-label="Round summary" hidden>
+        <div class="result">
+          <h2>Round summary</h2>
+          <strong id="shipped"></strong>
+        </div>
+        <dl>
+          <div><dt>Time used</dt><dd id="seconds"></dd></div>
+          <div><dt>Claps</dt><dd id="claps"></dd></div>
+          <div><dt>Freezes</dt><dd id="freezes"></dd></div>
+          <div><dt>Reviews</dt><dd id="reviews"></dd></div>
+          <div><dt>Lost</dt><dd id="lost"></dd></div>
+          <div><dt>Dark mode</dt><dd id="darkResult"></dd></div>
+        </dl>
+      </section>
       <div class="scene">
         <canvas id="office" width="400" height="152" role="img" aria-label="A frantic developer types beside a sleeping senior engineer at sunset."></canvas>
         <div id="cue" hidden aria-hidden="true">
@@ -54,7 +68,7 @@
         <div class="message" role="status" aria-atomic="true">
           <span id="spoken"></span>
           <h2 id="title">Ready to deploy?</h2>
-          <p id="hint">You have 90 seconds. Shout, stomp, hum, clap, and freeze together.</p>
+          <p id="hint">Shout, clap, and freeze together. Ship in 90 seconds.</p>
         </div>
         <div id="choices">
           <button id="start" class="primary"><svg><use href="#mic"/></svg>Play with mic</button>
@@ -66,20 +80,25 @@
         </div>
       </div>
     </section>
-    <footer><span id="source">Mic off</span><span id="detail">Audio stays on this device</span></footer>
+    <footer><span id="source">Mic off</span><span id="detail">Volume only by default · Speech is optional</span></footer>
+    <dialog id="setup" aria-labelledby="setupTitle">
+      <h2 id="setupTitle">Choose your mic mode</h2>
+      <p><b>Volume only</b> · The game checks volume and timing on this device. No speech service.</p>
+      <p id="disclosure"><b>Optional phrase check</b> · At 75%, your browser may send up to seven seconds of room audio to its vendor’s speech service to recognise “dark mode”. Get the room’s agreement first. Overlapping voices can be missed.</p>
+      <p id="support" hidden>Speech recognition is unavailable here. Volume controls still work.</p>
+      <button id="local" class="primary" autofocus>Use volume only</button>
+      <button id="optIn" aria-describedby="disclosure">Enable phrase check this round</button>
+      <form method="dialog"><button>Cancel</button></form>
+    </dialog>
     <dialog id="how" aria-labelledby="instructions">
       <h2 id="instructions">How to play</h2>
-      <p>Ship in 90 seconds. Start quietly for mic calibration. Follow the big cues together. When you see <b>SHOUT</b>, any cheer works. Louder rooms ship faster.</p>
-      <p><b>Manual mode</b> · Hold Space for noise and release for silence. Use the keys below or the on-screen buttons.</p>
-      <p><b>12% · Stomp twice</b> or pat your knees. Leave gaps between beats. Tap S twice to simulate.</p>
-      <p><b>25% and 64% · Freeze</b> when the senior wakes. Noise costs 8 percentage points.</p>
-      <p><b>38% · Hum</b> like a server fan for two seconds at 16–70% volume. Hold H to simulate.</p>
-      <p><b>50% · Clap three times</b> with pauses, or tap C three times.</p>
-      <p><b>75% · Lights out</b> for the AI product manager. Press D or select dark mode.</p>
-      <p><b>82% · Do the wave</b> with your arms. Shout, freeze in silence, then shout again. Fill each bar.</p>
-      <p><b>90% · Freeze</b> through the sleepwalk.</p>
-      <p><b>99% · Silence</b> for five seconds after a two-second warning. A single loud sound fails the release.</p>
-      <p>The mic measures volume and timing only. It cannot tell a clap from a stomp or check your movements.</p>
+      <p>Ship in 90 seconds. Start quietly for mic calibration, then follow the big cue together.</p>
+      <p><b>SHOUT</b> · Make noise to ship. Louder rooms ship faster. In manual mode, hold Space or the shout button.</p>
+      <p><b>CLAP</b> · Pause, then clap three times with gaps. Resolve the merge conflict at 50%. You can also tap C or the clap button.</p>
+      <p><b>FREEZE</b> · Stay silent or release the button or Space. Noise when the senior wakes or sleepwalks costs eight percentage points.</p>
+      <p><b>75% · SHOUT “DARK MODE”</b> · Pause, then say it together. Volume mode accepts any loud sound. The optional phrase check listens for those words once. Press D or tap Dark mode to skip.</p>
+      <p>At 99% you have two seconds to settle. Then stay quiet for five seconds or the release fails.</p>
+      <p>Optional speech recognition may send room audio to the browser vendor. Manual mode needs no microphone.</p>
       <form method="dialog"><button class="primary">Got it</button></form>
     </dialog>
   </main>

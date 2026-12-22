@@ -10,60 +10,52 @@ this worktree with Python 3, run the following if the port is free.
 python -m http.server 4187 --bind 127.0.0.1 --directory game/dist
 ```
 
-Choose **Play with mic**, grant permission, and let the room settle for two
-seconds. The browser measures volume locally. No audio is stored or sent.
-Use a loopback URL or HTTPS with microphone access enabled. A denied or lost
-mic returns you to the input choice. The incident report is a local template.
+Choose **Manual mode** to play without mic access. **Play with mic** offers
+local volume detection by default and an optional phrase check for one
+round. Allow mic access, then stay quiet for the two-second calibration.
+Help pauses play. Each round allows 90 seconds of active play.
 
-**Manual mode** uses Space or the on-screen noise button. Hold for noise
-and release for silence. The louder the room, the faster progress advances.
-Help pauses play. The 90-second clock covers active play.
-Follow the big words above the office. SHOUT, CHEER, DRUMROLL, BUZZ, LAUGH,
-and HOWL are prompts for the audience. Any sound above the quiet threshold
-works for those stretches. The following checkpoints have specific rules.
-
-| Deployment | Audience cue |
-| --- | --- |
-| 12% | Stomp or pat your knees twice with a gap. Tap S twice to simulate. |
-| 25% | Slack wakes the senior. Go silent. |
-| 38% | Hum for two seconds between 16% and 70% on the meter, or hold H. |
-| 50% | Clap three times, leaving a gap between claps, or tap C three times. |
-| 64% | The senior stirs again. Stay quiet. |
-| 75% | Press D or select dark mode for the simulated AI product manager. |
-| 82% | Wave together. Shout for 0.75s, freeze for 1s, then shout for 0.75s. |
-| 90% | Stay quiet while the senior sleepwalks. |
-| 99% | Settle within two seconds, then stay silent for five seconds. |
+| Cue | What to do | Fallback |
+| --- | --- | --- |
+| SHOUT | Make noise to advance. Louder rooms ship faster. | Hold Space or the shout button in manual mode. |
+| CLAP | At 50%, pause and clap three times with gaps to resolve the conflict. | Tap C or the clap button three times. |
+| SHOUT “DARK MODE” | At 75%, pause and say the phrase together. | Press D or tap Dark mode. |
+| FREEZE | Stay silent at 25%, 90%, and 99%. | Release Space or the button. |
 
 A noisy wake-up after the reaction window costs eight percentage points.
-Final noise fails the deployment immediately. A successful deployment gets
-three seconds of glory before production crashes.
-
-Each checkpoint also has an on-screen control in manual mode. The hum can
-be completed in shorter bursts. The three parts of the wave each require
-a continuous sound or silence. If you miss a part, try that part again.
+At 99%, settle within two seconds and stay below the quiet threshold for
+five seconds. The round summary shows net progress, elapsed time, claps,
+completed freezes, reviews, losses, and how dark mode was enabled.
+After success the score stays visible through the crash and local report.
 
 ### What the microphone hears
 
-The game samples volume and timing in the browser. It uses an initial
-two-second calibration, then displays the sound level relative to the room.
-The meter is a game scale, not a calibrated decibel reading. The game
-does not detect pitch, recognise words, or track movement. Two stomps and
-three claps are counted as separate peaks at or above 54% with at least 140 ms
-below 32% between them. Keep a short pause before the first beat too.
-The wave checks for 32% or more on each cheer and less than 16% in the
-middle. The final five seconds must stay below 16%.
+Volume mode processes sound in the browser. The game subtracts the median
+background level plus a 5% margin. The display is relative to that level.
+Quiet buzzing can still show 0% if masked by the room or filtered by the
+input device. Below 16% on the game meter counts as quiet. Each clap needs
+a new peak of at least 54% after at least 140 ms below 32%. Echo can
+merge claps, and background speech or music can break a freeze.
 
-Rehearse with the actual microphone. Echo can merge beats, and background
-music or conversation can trigger a rollback or fail the final check.
-Use manual mode in a noisy venue.
+At 75%, volume mode accepts a new burst at 32% or more after a short
+gap. It does not check words. The optional English phrase check tries
+once for up to seven seconds. It accepts a final “dark mode” transcript
+or repetitions. If it misses, is unsupported, or is denied, the volume
+check and D/button remain available while mic capture continues.
+
+**Before enabling speech, get the room’s agreement.** The browser may
+send room audio to its speech provider. See
+[MDN’s browser support and processing notes](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
+The game does not store audio or transcripts. Voices can overlap, a single
+speaker can trigger the phrase, and group participation cannot be verified.
 
 ### Verification
 
 Run `node --test` with Node 24. Run `node audio-check.mjs` and open its
 printed loopback URL to run the synthetic browser test. Its temporary server
 exits after three minutes. The oscillator feeds a MediaStream directly
-without using the microphone or speakers. Real claps are approximated by
-separated volume peaks, so rehearse in the venue.
+without using the microphone or speakers. The speech tests use simulated
+recognition results and do not contact a speech provider.
 
 Only `game/dist` and `game/.openai/hosting.json` belong in the private Site.
 There is no build step. See [private build review](REVIEW.md).

@@ -1,49 +1,52 @@
-# SHHHIP IT · 90-second build review
+# SHHHIP IT · Three-cue build review
 
-[Play the tested local version](http://127.0.0.1:4187/).
-Version 2 is saved and has no deployment ID. The owner-only
-[live Site](https://shhhip-it-night-shift.jjir0.chatgpt.site) still serves version 1.
+[Play the tested local version](http://127.0.0.1:4187/) in a fresh tab.
+Version 3 is saved and has no deployment ID. The owner-only
+[live Site](https://shhhip-it-night-shift.jjir0.chatgpt.site) still serves version 2.
 The access check after saving showed one owner, no other users, no editors,
 no groups, and no external visitors. Access policy revision 1 is unchanged.
 
 | Item | Value |
 | --- | --- |
 | Site | `appgprj_6b2a03b20d3881919e026e4b91cc39e9` |
-| Saved version 2 | `appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_9d1329f0a6e0819193beebe7dd725049` |
-| Private source commit | `0b199cef4d13a8e5e08278c518779c06ce75fc36` |
-| Sites archive content hash | `sha256:e4ee6d55632b937ea67b4389b09ee34668704058b2200d20e638aa52aa107ad6` |
-| Local compressed archive SHA-256 | `cd89c129e7e7767fb48b4d29463277e460cc410a5dce4ac590fceb47bb0b87c0` |
+| Saved version 3 | `appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_2e56f16d29e4819191e9430e73b1261e` |
+| Private source commit | `0a90be1ee681d5966c9f17244447299c8aa2551e` |
+| Sites archive content hash | `sha256:788086b2b819ac044c9578729a41bdfa8949ac11c8411e451f2f5ed4f6524ab0` |
+| Local compressed archive SHA-256 | `d5e1bd5fefd223331661bb8ac9b072f3113af95643823edad83571f4e7660e69` |
 
-The saved source contains the eight game files under `dist/` and the
-hosting manifest. The packager stages the latter at `dist/.openai/hosting.json`.
-Each served file matched its tested SHA-256 digest, and the unpacked game
-files matched the local originals byte for byte. Tests and documentation
-remain outside the Site. No deployment is scheduled.
+The saved source contains nine game files under `dist/` and the hosting
+manifest. The served files matched the tested SHA-256 digests. Tests,
+documentation, and credentials are excluded. No deployment is scheduled.
 
 ## Deployment control for review
 
 After approval, recheck the owner-only audience, version, source commit,
-and archive hash. The private publication action is
-`deploy_private_site_version` with these exact arguments. Omit tunnel bindings.
+and archive hash. Use `deploy_private_site_version` with these exact
+arguments. Omit tunnel bindings and leave the audience unchanged.
 
 ```json
 {
   "project_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9",
-  "version_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_9d1329f0a6e0819193beebe7dd725049"
+  "version_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_2e56f16d29e4819191e9430e73b1261e"
 }
 ```
 
 ## Verification
 
-- All 15 Node tests passed. They cover the deadline, progress, penalties,
-  activities, prompts, initial clock, help markup, mic lifecycle, and endings.
-- The final local browser round reached 100% with 22 seconds left. Both
-  on-screen and keyboard input worked. Verified help, all activities, the
-  final freeze, success, crash, and replay back to 01:30.
-- The start screen fit at 320 × 640, 768 × 900, 1024 × 768, and 1440 × 900.
-- The browser audio test fed a synthetic MediaStream to the Web Audio
-  analyser. It verified two distinct stomps, a noisy rollback, rejection
-  of an over-loud hum, a moderate hum, three claps, the three-part wave,
-  a noise failure after 4.94 seconds of silence, and stream cleanup.
-- This build has not been tested on the hosted origin or with a live room.
-  See [microphone behaviour and controls](README.md#what-the-microphone-hears).
+- All 20 Node tests passed. These cover game timing and outcomes, prompts,
+  microphone lifecycle and calibration, and simulated speech events.
+  Speech cases include repeated words, garbled results, denied access,
+  unavailable recognition, and late results after cancellation.
+- A browser win reached 100% in 55 seconds with three claps, three freezes,
+  manual dark mode, and no reviews. Verified keyboard and on-screen controls,
+  the disclosure, the volume-only default, the crash report, and replay.
+- A second round timed out at 90 seconds with 50% shipped, two claps, one
+  review, and eight percentage points lost. Dark mode stayed off.
+- In the browser, a synthetic MediaStream fed the Web Audio analyser.
+  Background read 0%, a slight increase registered about 6%, and loud
+  input reached 100%. Verified rollback, separate clap peaks, a fresh
+  burst for dark mode, and failure after 4.94 seconds of final silence.
+- No room audio was sent to a speech provider during testing. Neither a
+  physical crowd nor the hosted origin has been tested with this build.
+  A single voice can trigger recognition, and overlapping voices can
+  prevent a match. See [microphone behaviour and controls](README.md#what-the-microphone-hears).

@@ -30,3 +30,21 @@ test('sample live stream and stop tracks on exit', async () => {
   assert.equal(mic.active, false)
   assert.ok(stopped)
 })
+
+test('a quiet rise registers without counting as a shout after a calibration spike', () => {
+  const mic = new Microphone()
+  let rms = .006
+  mic.analyser = {getFloatTimeDomainData(a) {
+    for (let i=0; i<a.length; i++) a[i] = i%2 ? -rms : rms
+  }}
+  for (let i=0; i<100; i++) mic.calibrate()
+  rms = .08
+  for (let i=0; i<20; i++) mic.calibrate()
+  mic.finishCalibration()
+  rms = .006
+  assert.equal(mic.read(), 0)
+  rms = .008
+  assert.ok(mic.read() > .01 && mic.read() < .16)
+  rms = .02
+  assert.ok(mic.read() >= .16)
+})
