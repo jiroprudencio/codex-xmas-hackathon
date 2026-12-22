@@ -1,6 +1,6 @@
 import './logo.mjs'
 import { draw } from './office.mjs'
-import { Round, commits, outcomes, roundSeconds } from './round.mjs'
+import { Round, commits, jobs, outcomes, roundSeconds } from './round.mjs'
 import { prompt } from './prompt.mjs'
 import { chart } from './chart.mjs'
 import { Microphone } from './mic.mjs'
@@ -33,9 +33,10 @@ function reset(error) {
   calibration = volume = 0
   slider.value = 0
   $('machine').classList.remove('done')
-  $('request').hidden = $('commit').hidden = $('summary').hidden = true
+  $('queue').hidden = $('request').hidden = $('commit').hidden = $('summary').hidden = true
   $('detail').hidden = false
   $('tracker').classList.remove('hot')
+  $('title').classList.remove('panic')
   $('hud').hidden = $('chart').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
@@ -114,6 +115,7 @@ function showSummary(result) {
   text('shipped', result.shipped + '% shipped')
   text('accuracy', result.accuracy + '% on target')
   text('seconds', result.seconds + 's')
+  text('tickets', String(round.tickets))
   text('claps', result.claps + '/3')
   text('darkResult', result.dark)
   text('freezes', result.freezes + '/3')
@@ -191,11 +193,23 @@ function progress(percent) {
   for (let i = 0; i < bar.children.length; i++) bar.children[i].classList.toggle('on', i < filled)
 }
 
+function renderQueue() {
+  const open = round && !round.summary && !round.requestVisible && round.progress < 99
+  $('queue').hidden = !open
+  if (!open) return
+  text('position', (round.jobIndex + 1) + '/' + jobs.length)
+  text('job', round.job)
+  text('nextJob', jobs[round.jobIndex + 1] ?? 'Done')
+  text('ticket', 'Bug #' + round.tickets)
+  $('ticket').hidden = !round.printing
+}
+
 function renderPrompt() {
   $('cue').hidden = !round
   if (!round) return text('spoken', '')
   const {command, title, hint, count, fill, tone} = prompt(round, !mic)
-  message(title, hint)
+  message(round.panic ? 'Who pushed to main?' : title, hint)
+  $('title').classList.toggle('panic', round.panic)
   text('command', command)
   text('count', count)
   $('cue').dataset.tone = tone
@@ -236,6 +250,7 @@ function frame(now) {
       text('target', chart(round, reduced.matches))
       text('loud', (round?.live ?? 0) + '%')
     }
+    renderQueue()
     renderPrompt()
     draw(reduced.matches ? 0 : now/1000,round,volume)
   }

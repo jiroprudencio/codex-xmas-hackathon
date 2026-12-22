@@ -2,15 +2,18 @@
 
 ## SHHHIP IT
 
-[Play the Christmas build locally](http://127.0.0.1:4195/). To start a fresh
+[Play the full office demo locally](http://127.0.0.1:4199/). To start a fresh
 server when the port is free, run this command from the worktree.
 
 ```sh
-python -m http.server 4195 --bind 127.0.0.1 --directory shhhip/dist
+python -m http.server 4199 --bind 127.0.0.1 --directory app/dist
 ```
 
-The previews on 4187 and 4191 serve ignored snapshots in `game/dist`
-and `site/dist`. Keep those files intact. The current source is in `shhhip/`.
+The [rollback preview](http://127.0.0.1:4197/) runs the demo before the printer,
+queue, and panic, at commit `29ddb52363e96dff9d678b37d709644bd36c51e9`.
+Both demo servers use snapshots under `.cache/`. The previews on 4187,
+4191, and 4195 serve `game/dist`, `site/dist`, and `shhhip/dist` respectively.
+Keep those snapshots intact. The current source is in `app/`.
 
 ### How to play
 
@@ -37,10 +40,18 @@ for five-point steps. Space and Mute set the level to zero.
 | 90% | Freeze while the senior sleepwalks. |
 | 99% | Take two seconds to settle, then stay quiet for five seconds. |
 
+Stay on target for five consecutive seconds to light the tracker. Miss
+for 0.6 seconds and the office printer spits out a bug ticket, at most
+once every three seconds. The build queue advances every five seconds
+of wave time. At 50% the office panics for three seconds. Keep clapping.
+Halfway through the 90-second round, Nora requests a receipt. These
+effects add no controls or penalties.
+
 Noise during a senior check costs eight points after the reaction window.
-Noise during final silence fails the release. Check the summary for net
-progress, accuracy, elapsed time, and checkpoint results. Success leads
-to a crash and a local incident report.
+Noise during final silence fails the release. The receipt shows how much
+shipped, accuracy, elapsed time, checkpoint results, commits, and bug
+tickets. At 100% the PR merges, production crashes, and a local template
+blames the audience.
 
 ### Microphone behaviour
 
@@ -64,8 +75,9 @@ Open `/rounds` on that server for two concurrent rounds. It uses browser
 permissions policy to block physical capture, supplies a synthetic stream,
 and tests manual recovery. The fixture exits after five minutes.
 
-Only `shhhip/dist` and `shhhip/.openai/hosting.json` belong in the private Site.
-See [private build review](REVIEW.md).
+Only `app/dist` and `app/.openai/hosting.json` belong in the private Site.
+The [private build review](REVIEW.md) describes saved version 5. The two
+newer demos are local only.
 
 ## Set up a checkout
 

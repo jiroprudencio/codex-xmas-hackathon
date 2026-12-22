@@ -21,6 +21,14 @@
   <main>
     <header>
       <h1><canvas width="150" height="24" aria-label="SHHHIP IT" id="logo">SHHHIP IT</canvas></h1>
+      <div id="queue" hidden>
+        <div class="job">
+          <b>Build queue <span id="position"></span></b>
+          <span id="job"></span>
+        </div>
+        <div class="job upcoming"><b>Next</b><span id="nextJob"></span></div>
+        <span id="ticket"></span>
+      </div>
       <div id="request" role="status" hidden>
         <b>Nora · Supervisor</b> Can we print a receipt for every deploy?
       </div>
@@ -55,6 +63,7 @@
           <div><dt>Best streak</dt><dd id="best"></dd></div>
           <div><dt>Claps</dt><dd id="claps"></dd></div>
           <div><dt>Freezes</dt><dd id="freezes"></dd></div>
+          <div><dt>Bug tickets</dt><dd id="tickets"></dd></div>
           <div><dt>Reviews</dt><dd id="reviews"></dd></div>
           <div><dt>Lost</dt><dd id="lost"></dd></div>
           <div><dt>Dark mode</dt><dd id="darkResult"></dd></div>
@@ -97,7 +106,7 @@
     <dialog id="how" aria-labelledby="instructions">
       <h2 id="instructions">How to play</h2>
       <p>Ship in 90 seconds. Start quietly for mic calibration, then follow the big cue together.</p>
-      <p><b>FOLLOW THE WAVE</b> · Look right for the next rise, dip, or hold. The pattern repeats every 20 seconds of shipping. Keep the blue dot in the gold band for maximum speed. Stay in the band for five seconds to set your tracker on fire. The flame is cosmetic. Accuracy measures time in the band.</p>
+      <p><b>FOLLOW THE WAVE</b> · Look right for the next rise, dip, or hold. The pattern repeats every 20 seconds of shipping. Keep the blue dot in the gold band for maximum speed. Stay in the band for five seconds to set your tracker on fire. The flame, bug tickets, and office panic are just for fun. Keep following the wave and the big cues. Accuracy measures time in the band.</p>
       <p><b>MANUAL</b> · Drag the slider, press 0–9 for 0–90%, or use the arrow keys for fine control. Space mutes instantly.</p>
       <p><b>CLAP</b> · Pause, then clap three times with gaps. Resolve the merge conflict at 50%. You can also tap C or the clap button.</p>
       <p><b>FREEZE</b> · Go below 16% or use Mute. Noise when the senior wakes or sleepwalks costs eight percentage points.</p>

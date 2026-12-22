@@ -295,8 +295,29 @@ function drawSupervisor(t) {
   slab(233,88+bob,7,8,'#c88055')
 }
 
-function coder(t,vol) {
-  const loud=vol>=.65, busy=vol>=.32
+const palm = [
+  '  x x  ',
+  ' xsxsxx',
+  ' xsxsxsx',
+  ' xsxsxsx',
+  'xxsssssx',
+  'xssssssx',
+  ' xssssrx',
+  '  xrrrx ',
+  '   xxx  '
+]
+function handsUp(t,x,y,sleeve) {
+  const bob=Math.round(Math.sin(t*13)*2)
+  for(const side of [-1,1]) {
+    const wrist=x+side*30, top=y+16+side*bob
+    slab(wrist-4,top+14,10,y+46-top-14,sleeve)
+    slab(wrist-(side>0?14:4),y+39,20,9,sleeve)
+    box(wrist-3,top+18,8,2,white)
+    sprite(wrist-8,top,palm)
+  }
+}
+function coder(t,vol,panic) {
+  const loud=panic||vol>=.65, busy=panic||vol>=.32
   const speed=loud?21:busy?14:6
   const beat=Math.floor(t*speed)%2
   const y=(loud?45:busy?48:51)+Math.round(Math.sin(t*speed)*(1+vol))
@@ -325,6 +346,12 @@ function coder(t,vol) {
   }
   sprite(70,y,face)
   sprite(64,y-16,santaHat)
+  if (panic) {
+    handsUp(t,94,y,'#3eb6b3')
+    slab(120,y-13,7,12,gold)
+    slab(121,y,5,5,gold)
+    return
+  }
   slab(100,96,23,10,'#207c91')
   slab(117,95+beat*3,14,8,'#ffbc87')
   slab(77,95,14,13,'#3eb6b3')
@@ -345,8 +372,8 @@ function coder(t,vol) {
     box(x,y+3-Math.abs(i-1)*3,2,6,gold)
   }
 }
-function senior(t,phase,vol) {
-  const walk=phase==='walk', awake=['review','slack','crash','noise'].includes(phase)
+function senior(t,phase,vol,panic) {
+  const walk=phase==='walk', awake=panic||['review','slack','crash','noise'].includes(phase)
   const x=walk?Math.round(284-39*Math.sin(t*.95)**2):288
   const peeking=!walk && !awake && vol>=.65
   const resting=peeking?53:vol>=.32?57:60
@@ -362,13 +389,21 @@ function senior(t,phase,vol) {
   slab(x+1,y+33,37,119-y-33,'#6e68a6')
   box(x+4,y+40,17,116-y-40,'#a393cd')
   box(x+10,y+44,4,113-y-44,'#ab445a')
-  slab(x+27,y+37,12,18,'#9886c9')
-  slab(x+(walk?-18:10),y+48,walk?55:25,10,'#af9bd3')
-  slab(x+(walk?-23:4),y+49,12,8,'#fcaa79')
+  if (!panic) {
+    slab(x+27,y+37,12,18,'#9886c9')
+    slab(x+(walk?-18:10),y+48,walk?55:25,10,'#af9bd3')
+    slab(x+(walk?-23:4),y+49,12,8,'#fcaa79')
+  }
   const hair=elder.slice()
   if (awake) {
     hair[11]=hair[13]=' xsswwwwxrxswwwwxrxrsx '
     hair[12]=' xssxxwwxsxsxxwwxsxssx '
+  }
+  if (panic) {
+    hair[11]=hair[13]=' xwwwwwwxrxwwwwwxrxrsx '
+    hair[12]=' xwwxxwwxsxwwxwwxsxssx '
+    hair[17]='   xgwxxxxxxwwwgvx    '
+    hair[18]='    xgwxppxwwwgvx     '
   }
   if (peeking) {
     hair[11]=hair[13]=' xwwwwwwxrxsssssxrxrsx '
@@ -378,6 +413,7 @@ function senior(t,phase,vol) {
   }
   sprite(x,y,hair)
   sprite(x,y-16,seniorHat)
+  if (panic) handsUp(t,x+22,y,'#af9bd3')
   if (awake) {
     slab(x+43,y-24,9,15,pink)
     slab(x+44,y-8,7,6,pink)
@@ -395,7 +431,42 @@ function senior(t,phase,vol) {
     }
   }
 }
-function desk(t) {
+const bug = [
+  '  x     x  ',
+  '   xxxxx   ',
+  'x xxwxwxx x',
+  ' xxxcccxxx ',
+  '  xccxccx  ',
+  'xxxccxccxxx',
+  '  xccxccx  ',
+  ' xxccxccxx ',
+  'x  xxxxx  x'
+]
+function printTicket(t,round) {
+  // While Nora is at the desk, feed the ticket in front of the monitor.
+  const x=round.requestVisible?157:201
+  const feed=t===0?1:Math.min(1,round.printAge/.55)
+  const y=76-Math.floor(feed*15)*2
+  slab(x+3,73,33,11,'#675b89')
+  slab(x+5,76,29,6,ink)
+  c.save()
+  c.beginPath()
+  c.rect(x,40,39,39)
+  c.clip()
+  slab(x+6,y,27,35,white)
+  box(x+9,y+3,15,2,'#a01e46')
+  box(x+26,y+3,4,2,'#a01e46')
+  sprite(x+9,y+7,bug)
+  box(x+9,y+27,20,1,mauve)
+  c.restore()
+  slab(x,79,39,17,'#b9b4d2')
+  box(x+2,80,35,2,white)
+  box(x+3,84,4,3,feed<1?gold:pink)
+  box(x+9,84,2,3,edge)
+  slab(x+5,89,29,6,edge)
+  box(x+8,91,23,2,ink)
+}
+function desk(t,round) {
   oval(31,137,232,9,edge)
   for(const x of [33,180,232]) slab(x,112,8,29,'#934e56')
   slab(24,108,225,10,'#9a4b51')
@@ -428,6 +499,7 @@ function desk(t) {
   }
   slab(99,105,42,4,'#a78caa')
   for(let i=0;i<10;i++) box(100+i*4,104,3,2,white)
+  if (round?.printing) printTicket(t,round)
   slab(224,97,8,8,white)
   slab(212,94,15,14,'#d7b6b2')
   box(214,95,11,2,'#613344')
@@ -453,9 +525,9 @@ export function draw(t, round, volume) {
   office(t)
   if(round?.dark) box(0,0,400,152,'#121449aa')
   if (round?.requestVisible) drawSupervisor(t)
-  coder(t,volume)
-  senior(t,phase,volume)
-  desk(t)
+  coder(t,volume,round?.panic)
+  senior(t,phase,volume,round?.panic)
+  desk(t,round)
   glow(149,82,38,'#57fadd25')
   if(phase==='success') {
     for(let i=0;i<100;i++)

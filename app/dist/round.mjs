@@ -7,6 +7,13 @@ const events = [
   {percent: 99, phase: 'warning'}
 ]
 export const commits = events.filter(event => event.message)
+export const jobs = [
+  'Defrost the cloud', 'Lint the tinsel', 'Unit test Rudolph', 'Patch Santa’s VPN',
+  'Rebase the sleigh', 'Cache the cookies', 'Refactor coal', 'Benchmark eggnog',
+  'Ship a chimney', 'Debug the elves', 'Minify snowflakes', 'Reboot the moon',
+  'Encrypt the socks', 'Index the snow', 'Unzip the gifts', 'Approve the gravy',
+  'Rollback December', 'Deploy next year'
+]
 export const limits = { quiet: 16, burst: 32, clap: 54 }
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
@@ -50,6 +57,39 @@ export class Round {
   live = 0
   streak = 0
   bestStreak = 0
+  tickets = 0
+  missTime = 0
+  lastTicket = Infinity
+  panicStart = Infinity
+
+  // Effects read the active game clock. They never change the score or the timer.
+  get jobIndex() {
+    return Math.min(Math.floor((this.waveTime + 1e-8) / 5), jobs.length - 1)
+  }
+
+  get job() {
+    return jobs[this.jobIndex]
+  }
+
+  get printAge() {
+    return this.lastTicket - this.left
+  }
+
+  get printing() {
+    return this.phase === 'ship' && this.printAge < 1.6
+  }
+
+  get panic() {
+    return !this.summary && this.panicStart - this.left < 3 - 1e-8
+  }
+
+  trackMiss(dt) {
+    this.missTime += dt
+    if (this.missTime >= .6 - 1e-8 && this.printAge >= 3 - 1e-8) {
+      this.tickets++
+      this.lastTicket = this.left
+    }
+  }
 
   get onFire() {
     return this.streak >= 5 - 1e-8
@@ -91,6 +131,8 @@ export class Round {
 
   enter(phase) {
     this.phase = phase
+    if (phase === 'conflict') this.panicStart = this.left
+    this.missTime = 0
     this.streak = 0
     this.elapsed = 0
     this.still = 0
@@ -134,7 +176,7 @@ export class Round {
     this.left = Math.max(0, this.left - dt)
     if (this.left < 1e-8) return this.finish('timeout')
 
-    // A displayed 16%, 32%, or 54% must actually meet that percent.
+    // A displayed 16%, 32%, or 54% must actually meet that threshold.
     this.live = this.phase === 'ship' ? Math.round(volume * 100) : Math.floor(volume * 100)
     switch (this.phase) {
       case 'ship': {
@@ -142,10 +184,14 @@ export class Round {
         this.waveTime += dt
         const score = match(this.target, this.live)
         if (score === 1) {
+          this.missTime = 0
           this.matchedTime += dt
           this.streak += dt
           this.bestStreak = Math.max(this.bestStreak, this.streak)
-        } else this.streak = 0
+        } else {
+          this.streak = 0
+          this.trackMiss(dt)
+        }
         this.progress += dt * 2.4 * score
         if (this.progress >= percent) {
           this.progress = percent
