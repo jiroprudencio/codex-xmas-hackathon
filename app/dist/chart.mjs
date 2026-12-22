@@ -87,7 +87,8 @@ export function chart(round, reduced) {
 
 // Extend behind the cursor so the next target and blue centre remain visible.
 function flame(x, y, time, width) {
-  const unit = width < 500 ? 1.5 : 2.5
+  // Reserve one pixel above the tallest flicker, up to 18 sprite units above the dot.
+  const unit = Math.min(width < 500 ? 1.5 : 2.5, (y - 1) / 18)
   const flicker = Math.round(Math.sin(time * 16) * 1.5)
   ctx.save()
   ctx.translate(x, y)
