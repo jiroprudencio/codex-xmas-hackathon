@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121026">
-  <title>SHHHIP IT | The scream-powered deployment game</title>
+  <title>SHHHIP IT | 90-second audience deployment game</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.mjs"></script>
@@ -31,7 +31,7 @@
       <div class="hud">
         <div class="time">
           <div class="label"><svg><use href="#clock"/></svg>Time left</div>
-          <strong id="time" role="timer">02:00</strong>
+          <strong id="time" role="timer">01:30</strong>
         </div>
         <div class="progress">
           <div class="label"><svg><use href="#deploy"/></svg>Deployment<b id="percent">0%</b></div>
@@ -44,12 +44,17 @@
       </div>
       <div class="scene">
         <canvas id="office" width="400" height="152" role="img" aria-label="A frantic developer types beside a sleeping senior engineer at sunset."></canvas>
-        <div id="cue" hidden></div>
+        <div id="cue" hidden aria-hidden="true">
+          <strong id="command"></strong>
+          <span id="count"></span>
+          <div id="beats" hidden></div>
+        </div>
       </div>
       <div class="console">
         <div class="message" role="status" aria-atomic="true">
+          <span id="spoken"></span>
           <h2 id="title">Ready to deploy?</h2>
-          <p id="hint">Cheer to ship faster. Go silent when the senior wakes.</p>
+          <p id="hint">You have 90 seconds. Shout, stomp, hum, clap, and freeze together.</p>
         </div>
         <div id="choices">
           <button id="start" class="primary"><svg><use href="#mic"/></svg>Play with mic</button>
@@ -62,15 +67,19 @@
       </div>
     </section>
     <footer><span id="source">Mic off</span><span id="detail">Audio stays on this device</span></footer>
-    <dialog aria-labelledby="how">
-      <h2 id="how">How to play</h2>
-      <p>Ship before the two-minute deadline. In mic mode, keep quiet during calibration, then cheer. Louder rooms deploy faster.</p>
-      <p><b>Manual mode</b> · Hold Space or press and hold the noise button. Release for silence.</p>
-      <p><b>25%</b> · Slack wakes the senior. Go quiet whenever they stir or lose 8 percentage points to code review.</p>
-      <p><b>50%</b> · Clap three times with gaps, or tap C or the clap button three times.</p>
-      <p><b>75%</b> · Press D or use the button to grant the AI PM’s dark mode request.</p>
-      <p><b>90%</b> · Stay silent through the sleepwalk.</p>
-      <p><b>99%</b> · You have two seconds to settle. Then any noise above the quiet threshold in the next five seconds fails deployment.</p>
+    <dialog id="how" aria-labelledby="instructions">
+      <h2 id="instructions">How to play</h2>
+      <p>Ship in 90 seconds. Start quietly for mic calibration. Follow the big cues together. When you see <b>SHOUT</b>, any cheer works. Louder rooms ship faster.</p>
+      <p><b>Manual mode</b> · Hold Space for noise and release for silence. Use the keys below or the on-screen buttons.</p>
+      <p><b>12% · Stomp twice</b> or pat your knees. Leave gaps between beats. Tap S twice to simulate.</p>
+      <p><b>25% and 64% · Freeze</b> when the senior wakes. Noise costs 8 percentage points.</p>
+      <p><b>38% · Hum</b> like a server fan for two seconds at 16–70% volume. Hold H to simulate.</p>
+      <p><b>50% · Clap three times</b> with pauses, or tap C three times.</p>
+      <p><b>75% · Lights out</b> for the AI product manager. Press D or select dark mode.</p>
+      <p><b>82% · Do the wave</b> with your arms. Shout, freeze in silence, then shout again. Fill each bar.</p>
+      <p><b>90% · Freeze</b> through the sleepwalk.</p>
+      <p><b>99% · Silence</b> for five seconds after a two-second warning. A single loud sound fails the release.</p>
+      <p>The mic measures volume and timing only. It cannot tell a clap from a stomp or check your movements.</p>
       <form method="dialog"><button class="primary">Got it</button></form>
     </dialog>
   </main>

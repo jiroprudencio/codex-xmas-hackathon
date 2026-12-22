@@ -1,4 +1,8 @@
-const events = [[25, 'slack'], [50, 'conflict'], [64, 'wake'], [75, 'pm'], [90, 'walk'], [99, 'warning']]
+export const roundSeconds = 90
+const events = [
+  [12, 'stomp'], [25, 'slack'], [38, 'hum'], [50, 'conflict'], [64, 'wake'],
+  [75, 'pm'], [82, 'wave'], [90, 'walk'], [99, 'warning']
+]
 export const quiet = .16
 export const listening = ['slack', 'wake', 'walk']
 export const outcomes = ['crash', 'noise', 'timeout']
@@ -11,7 +15,7 @@ export function level(samples, floor) {
 }
 
 export class Round {
-  left = 120
+  left = roundSeconds
   progress = 0
   phase = 'ship'
   elapsed = 0
@@ -20,11 +24,20 @@ export class Round {
   dark = false
   next = 0
   still = 0
-  peak = 0
+  stomps = 0
+  charge = 0
+  step = 0
 
   enter(phase) {
     this.phase = phase
     this.elapsed = 0
+    this.still = 0
+    this.charge = 0
+    this.step = 0
+  }
+
+  stomp() {
+    if (this.phase === 'stomp' && ++this.stomps === 2) this.enter('ship')
   }
 
   clap() {
@@ -46,7 +59,6 @@ export class Round {
     }
     this.left = Math.max(0, this.left - dt)
     if (this.left < 1e-8) return this.enter('timeout')
-    this.peak = Math.max(volume, this.peak)
 
     if (listening.includes(this.phase)) {
       if (this.elapsed >= 1.3 && volume >= quiet) {
@@ -61,7 +73,7 @@ export class Round {
     switch (this.phase) {
       case 'ship': {
         const [threshold, phase] = events[this.next]
-        if (volume >= quiet) this.progress += dt * (1.1 + 1.7 * volume)
+        if (volume >= quiet) this.progress += dt * (2.1 + 1.6 * volume)
         if (this.progress >= threshold) {
           this.progress = threshold
           this.next++
@@ -69,14 +81,33 @@ export class Round {
         }
         break
       }
+      case 'stomp':
       case 'conflict':
-        // Re-arm only after a gap. The yell that hit 50% cannot count.
+        // Only a fresh peak after a gap counts, never the preceding cheer.
         if (volume < .32) this.still += Math.min(dt, .05)
         else if (volume >= .54) {
-          if (this.still >= .14) this.clap()
+          if (this.still >= .14) {
+            if (this.phase === 'stomp') this.stomp()
+            else this.clap()
+          }
           this.still = 0
         }
         break
+      case 'hum':
+        // Keep partial credit when a noisy room briefly leaves the target band.
+        if (volume >= quiet && volume <= .7) this.charge += dt / 2
+        if (this.charge >= 1 - 1e-8) this.enter('ship')
+        break
+      case 'wave': {
+        const freeze = this.step === 1
+        const matches = freeze ? volume < quiet : volume >= .32
+        this.charge = matches ? this.charge + dt / (freeze ? 1 : .75) : 0
+        if (this.charge >= 1 - 1e-8) {
+          this.charge = 0
+          if (++this.step === 3) this.enter('ship')
+        }
+        break
+      }
       case 'merged':
       case 'review':
         if (this.elapsed >= 1.8) this.enter('ship')

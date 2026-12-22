@@ -1,6 +1,7 @@
 import './logo.mjs'
 import { draw } from './office.mjs'
-import { Round, outcomes, listening } from './round.mjs'
+import { Round, outcomes, roundSeconds } from './round.mjs'
+import { prompt } from './prompt.mjs'
 import { Microphone } from './mic.mjs'
 
 const $ = id => document.getElementById(id)
@@ -25,7 +26,7 @@ function footer(mode, note) {
 
 function hold(state) {
   held = state
-  $('action').classList.toggle('held', state)
+  $('action').classList.toggle('held', Boolean(state))
 }
 
 function reset(error) {
@@ -37,7 +38,7 @@ function reset(error) {
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
     ? 'Try the mic again or choose manual mode to play without audio.'
-    : 'Cheer to ship faster. Go silent when the senior wakes.')
+    : 'You have 90 seconds. Shout, stomp, hum, clap, and freeze together.')
   footer('Mic off', 'Audio stays on this device')
 }
 
@@ -49,7 +50,7 @@ function begin() {
   $('reset').hidden = false
   text('reset', 'Restart')
   footer(mic ? 'Mic live' : 'Manual mode', mic ? 'Audio stays on this device' : 'Hold Space for noise · Release for silence')
-  updatePrompt()
+  updateControls()
   $('title').focus({preventScroll:true})
 }
 
@@ -81,7 +82,10 @@ $('guide').onclick = () => {
   hold(false)
   $('how').showModal()
 }
-$('how').onclose = () => { last = performance.now() }
+$('how').onclose = () => {
+  last = performance.now()
+  if (round && !outcomes.includes(round.phase)) $('title').focus({preventScroll:true})
+}
 $('full').hidden = !document.fullscreenEnabled
 $('full').onclick = async () => {
   try {
@@ -90,30 +94,14 @@ $('full').onclick = async () => {
   } catch { $('full').hidden = true }
 }
 
-function updatePrompt() {
-  const {phase, reviews, claps} = round
-  const manual = !mic
-  const prompts = {
-    ship: ['Make some noise!', manual ? 'Hold Space or the button to deploy. Release when the senior stirs.' : 'Cheer to speed up deployment. Watch for the senior!'],
-    slack: ['Slack ping! Go silent.', 'The senior woke up. Stay quiet to avoid code review.'],
-    wake: ['Shhh! The senior is awake.', 'Stay silent until they fall asleep again.'],
-    walk: ['Sleepwalking! Stay silent.', 'One squeak and the senior will review your code.'],
-    review: ['Code review! −8%', '“Could we make this a microservice?” Get ready to try again.'],
-    conflict: ['Merge conflict!', 'Clap three times with gaps, tap C, or use the clap button.'],
-    merged: ['Conflict resolved!', 'All three claps approved. Get ready to cheer.'],
-    pm: ['AI product manager', '“Tiny change. Can we get dark mode?” Press D or use the button.'],
-    warning: ['99% · Go silent now!', 'Settle down. The final five-second check is about to start.'],
-    hush: ['Five seconds of silence', 'No laughs. No whispers. Production is listening.'],
-    success: ['Shipped! 100%', 'You did it! Nothing could possibly go wrong.'],
-    crash: ['Production crashed!', 'Incident report · Local template. The audience shipped three claps straight to production. It lasted 3 seconds and survived ' + reviews + ' reviews.'],
-    noise: ['Deployment failed!', 'The senior heard you at 99%. Even a giggle can break the build.'],
-    timeout: ['Time’s up!', 'The release window closed at ' + Math.floor(round.progress) + '%.']
-  }
-  message(...prompts[phase])
+const taps = {stomp: 'Stomp · S', conflict: 'Clap · C', pm: 'Dark mode · D'}
+
+function updateControls() {
+  const {phase} = round
   const over = outcomes.includes(phase)
-  const canHold = manual && !over && phase !== 'success'
-  $('action').hidden = !canHold && !['conflict','pm'].includes(phase)
-  text('action', phase==='conflict' ? 'Clap · '+claps+'/3' : phase==='pm' ? 'Enable dark mode' : 'Hold for noise')
+  if (held === 'hum' || phase === 'hum' || taps[phase]) hold(false)
+  $('action').hidden = over || phase === 'success' || (mic && !taps[phase] && phase !== 'hum')
+  text('action', taps[phase] || (phase === 'hum' ? 'Hold to hum · H' : 'Hold for noise'))
   if (phase === 'success' || over) {
     mic?.close()
     mic = null
@@ -127,20 +115,21 @@ function updatePrompt() {
 }
 
 function special() {
-  if (round?.phase==='conflict') round.clap()
+  if (round?.phase==='stomp') round.stomp()
+  else if (round?.phase==='conflict') round.clap()
   else if (round?.phase==='pm') round.darkMode()
   else return false
-  updatePrompt()
+  if (round.phase !== previousPhase) updateControls()
   return true
 }
 
 let pressedAsNoise = false
 const action = $('action')
 action.onpointerdown = event => {
-  pressedAsNoise = !mic && !['conflict','pm'].includes(round?.phase)
+  pressedAsNoise = !taps[round.phase]
   if (!pressedAsNoise) return
   action.setPointerCapture(event.pointerId)
-  hold(true)
+  hold(round.phase === 'hum' ? 'hum' : 'noise')
 }
 action.onlostpointercapture = () => hold(false)
 action.onclick = event => {
@@ -149,14 +138,20 @@ action.onclick = event => {
 action.oncontextmenu = event => event.preventDefault()
 window.addEventListener('keydown', e => {
   if (!round || $('how').open || e.altKey || e.ctrlKey || e.metaKey || outcomes.includes(round.phase)) return
-  if (e.code==='Space' && !mic && (e.target.tagName!=='BUTTON' || e.target===action)) {
+  const {phase} = round
+  if (e.code === 'Space' && (e.target.tagName !== 'BUTTON' || e.target === action)) {
     e.preventDefault()
-    if (!e.repeat && !special()) hold(true)
+    if (!e.repeat && !special() && !mic) hold(phase === 'hum' ? 'hum' : 'noise')
   }
-  if (!e.repeat && ((e.code==='KeyC' && round.phase==='conflict') ||
-    (e.code==='KeyD' && round.phase==='pm'))) special()
+  if (e.repeat) return
+  if (e.code === 'KeyH' && phase === 'hum') hold('hum')
+  if ((e.code === 'KeyS' && phase === 'stomp') ||
+      (e.code === 'KeyC' && phase === 'conflict') ||
+      (e.code === 'KeyD' && phase === 'pm')) special()
 })
-window.addEventListener('keyup', e => { if (e.code==='Space') hold(false) })
+window.addEventListener('keyup', e => {
+  if (e.code === 'Space' || (e.code === 'KeyH' && held === 'hum')) hold(false)
+})
 window.addEventListener('blur', () => hold(false))
 window.addEventListener('pagehide', () => reset())
 document.addEventListener('visibilitychange', () => {
@@ -179,15 +174,17 @@ function meter(id, label, count) {
 const progress = meter('progress','percent',36)
 const loud = meter('volume','loud',18)
 
-function cue() {
-  if (!round) return ''
-  const {phase,elapsed,claps} = round
-  const remaining = n => Math.ceil(n - elapsed) + 's'
-  if (listening.includes(phase)) return 'SILENCE · ' + remaining(phase==='walk'?6:4)
-  if (phase==='hush') return 'SHHH · ' + remaining(5)
-  if (phase==='warning') return 'QUIET IN ' + remaining(2)
-  if (phase==='conflict') return 'CLAPS · ' + claps + '/3'
-  return {success:'SHIPPED!',crash:'500 · SERVER ERROR',review:'ROLLBACK',noise:'TOO LOUD!'}[phase] || ''
+function renderPrompt() {
+  $('cue').hidden = !round
+  if (!round) return text('spoken', '')
+  const {command, title, hint, count, fill, tone} = prompt(round, !mic, volume)
+  message(title, hint)
+  text('command', command)
+  text('count', count)
+  $('cue').dataset.tone = tone
+  $('beats').hidden = fill === undefined
+  if (fill !== undefined) $('beats').style.setProperty('--filled', Math.round(fill * 100) + '%')
+  text('spoken', command + ' ' + (['stomp','conflict','hum'].includes(round.phase) ? count : ''))
 }
 
 function frame(now) {
@@ -200,21 +197,19 @@ function frame(now) {
       calibration = Math.max(0,calibration-dt)
       if (!calibration) begin()
     } else if (round) {
-      volume = mic ? mic.read() : held ? 1 : 0
+      volume = held === 'hum' ? .42 : mic ? mic.read() : held ? 1 : 0
       round.tick(dt,volume)
-      if (round.phase !== previousPhase || (round.phase==='conflict' && $('action').textContent !== 'Clap · '+round.claps+'/3')) updatePrompt()
+      if (round.phase !== previousPhase) updateControls()
     }
   }
   if (!painted || now-painted>=1000/30) {
     painted = now
-    const s = Math.ceil(round?.left ?? 120)
+    const s = Math.ceil(round?.left ?? roundSeconds)
     const pad = n => String(n).padStart(2,'0')
     text('time',pad(Math.floor(s/60))+':'+pad(s%60))
     progress(Math.floor(round?.progress || 0))
     loud(Math.round(volume*100))
-    const banner = cue()
-    $('cue').hidden = !banner
-    text('cue',banner)
+    renderPrompt()
     draw(reduced.matches ? 0 : now/1000,round,volume)
   }
   requestAnimationFrame(frame)

@@ -106,17 +106,41 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .scene { overflow: hidden; position: relative; border-block: 4px solid var(--ink); background: #583762 }
 #cue {
   position: absolute;
-  top: 6%;
+  top: 4%;
   left: 50%;
   transform: translateX(-50%);
-  font-weight: bold;
-  font-size: clamp(1rem, 2vw, 1.625rem);
-  padding: .375rem 1rem;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: .4em .7em;
+  padding: .32em .75em;
+  font-size: clamp(1rem, 2.2vw, 1.875rem);
   white-space: nowrap;
   background: var(--ink);
-  color: var(--gold);
-  border: 2px solid;
-  box-shadow: 0 4px var(--ink);
+  color: var(--green);
+  border: .12em solid;
+  box-shadow: 0 .18em var(--ink);
+}
+#command {
+  font: 1000 2.45em/1 "Arial Black", system-ui, sans-serif;
+  letter-spacing: .025em;
+  text-shadow: 0 .06em #634775;
+}
+#count { color: var(--text); font-weight: bold }
+#count:empty { display: none }
+#cue[data-tone="stop"] { color: var(--coral) }
+#cue[data-tone="task"] { color: var(--gold) }
+#beats {
+  grid-column: 1 / -1;
+  height: .32em;
+  background: var(--line);
+}
+#beats::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: var(--filled);
+  background: currentColor;
 }
 .console { padding: 1.625rem 2rem; justify-content: space-between; gap: 1rem; min-height: 8.25rem }
 h2 { font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; letter-spacing: -.03em }
@@ -126,11 +150,11 @@ footer { justify-content: center; gap: .875rem; font-size: .875rem; color: #b7af
 #source::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .5rem; background: #948ba9 }
 #source.live::before { background: var(--green) }
 #detail { border-left: 1px solid var(--line); padding-left: .875rem }
-dialog { width: min(90vw, 36rem); padding: 2rem; color: var(--text) }
+dialog { width: min(92vw, 42rem); padding: 2rem; color: var(--text) }
 dialog::backdrop { background: #090719cf }
 dialog b { color: var(--green) }
 dialog button { margin-top: 1rem; width: 100% }
-#action { touch-action: none }
+#action { touch-action: none; min-width: 10rem }
 [hidden] { display: none !important }
 @media(max-width: 950px) {
   .console { flex-direction: column; align-items: stretch; padding: 1.25rem }
@@ -165,7 +189,7 @@ dialog button { margin-top: 1rem; width: 100% }
   #choices, #controls { flex-direction: column; align-items: stretch }
   .label svg { display: none }
   .hud .time { padding-right: 0 }
-  #cue { font-size: .875rem; top: 2%; padding: .125rem .5rem }
+  #cue { font-size: clamp(.75rem, 3.5vw, .9375rem); top: 3%; gap: .25em .5em; padding: .25em .5em }
   .hud > div { padding: 0 .5rem }
   nav { gap: .375rem }
 }
@@ -195,4 +219,11 @@ dialog button { margin-top: 1rem; width: 100% }
   .hud { padding-block: .75rem }
   .console { padding: 1rem; gap: .75rem }
   footer { margin-top: 1rem }
+}
+
+#spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media(max-width: 440px) {
+  .console h2 { font-size: 1.125rem }
+  .console p { line-height: 1.35 }
+  dialog { padding: 1rem }
 }
