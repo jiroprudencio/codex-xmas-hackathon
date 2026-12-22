@@ -2,16 +2,18 @@
 
 ## SHHHIP IT
 
-[Play the full office demo locally](http://127.0.0.1:4199/). To start a fresh
+[Play the full office demo locally](http://127.0.0.1:4201/). To start a fresh
 server when the port is free, run this command from the worktree.
 
 ```sh
-python -m http.server 4199 --bind 127.0.0.1 --directory app/dist
+python -m http.server 4201 --bind 127.0.0.1 --directory app/dist
 ```
 
 The [rollback preview](http://127.0.0.1:4197/) runs the demo before the printer,
 queue, and panic, at commit `29ddb52363e96dff9d678b37d709644bd36c51e9`.
-Both demo servers use snapshots under `.cache/`. The previews on 4187,
+The [original chaos preview](http://127.0.0.1:4199/) runs commit `2c56a32`
+before the receipt, volume display, and flame fixes. The three demo servers
+use snapshots under `.cache/`. The previews on 4187,
 4191, and 4195 serve `game/dist`, `site/dist`, and `shhhip/dist` respectively.
 Keep those snapshots intact. The current source is in `app/`.
 
@@ -73,10 +75,12 @@ Run `node --test`. For browser checks run `node audio-check.mjs` and
 open the printed loopback URL. The root checks synthetic Web Audio.
 Open `/rounds` on that server for two concurrent rounds. It uses browser
 permissions policy to block physical capture, supplies a synthetic stream,
-and tests manual recovery. The fixture exits after five minutes.
+and tests manual recovery. Open `/rounds#failures` in a new tab to check the
+noise and timeout receipts. Tab once from the focused result heading to
+reach **Play again**. The fixture exits after five minutes.
 
 Only `app/dist` and `app/.openai/hosting.json` belong in the private Site.
-The [private build review](REVIEW.md) describes saved version 5. The two
+The [private build review](REVIEW.md) describes saved version 5. The three
 newer demos are local only.
 
 ## Set up a checkout

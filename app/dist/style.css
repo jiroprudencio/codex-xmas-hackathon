@@ -376,6 +376,7 @@ header:has(#request:not([hidden])) h1 { visibility: hidden }
 #summary dd { font-weight: bold; order: 2 }
 #log { list-style: none; font-size: .875rem; white-space: pre-wrap }
 #outcome { font-size: 1.0625rem; color: #a82b37 }
+#outcome:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
 #summary p { color: inherit; font-size: .9375rem }
 .barcode {
   background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px,

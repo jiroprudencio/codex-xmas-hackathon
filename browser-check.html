@@ -5,9 +5,12 @@
 <pre style="white-space:pre-wrap"></pre>
 <iframe title="Mic" width="810" height="800" src="/index.html" allow="microphone 'none'"></iframe>
 <iframe title="Manual" width="360" height="760" src="/index.html" allow="microphone 'none'"></iframe>
+<p><a href="/rounds#failures" target="_blank">Check noise and timeout receipts in a separate tab</a></p>
 <script type="module">
+const failures = location.hash === '#failures'
 const button = document.querySelector('button')
 const log = message => document.querySelector('pre').textContent += message + '\n'
+if (failures) button.textContent = 'Run failure rounds'
 window.onload = () => { button.disabled = false }
 const sleep = ms => new Promise(resolve => setTimeout(resolve,ms))
 function assert(check, message) {
@@ -69,9 +72,10 @@ button.onclick = async () => {
         // Deliberately miss the opening beat in each input mode.
         if (ship && get('time').textContent === '01:30') continue
         if (i === 0) {
-          const burst = clap || (cue === 'DARK MODE' && age > 450)
+          const lateNoise = failures && cue === 'FREEZE' && get('percent').textContent === '99%' && age > 5000
+          const burst = clap || lateNoise || (cue === 'DARK MODE' && age > 450)
           gain.gain.value = ship ? Math.SQRT2 * (10 ** (target / 100) - 1) / 95 : burst ? .12 : 0
-        } else if (ship) {
+        } else if (ship && !failures) {
           keys.dispatchEvent(new keys.KeyboardEvent('keydown', {key:String(Math.round(target / 10))}))
         } else if (clap && age > (s.lastClap ?? 0) + 300) {
           get('action').click()
@@ -81,6 +85,10 @@ button.onclick = async () => {
         } else if (cue === 'FREEZE') get('action').click()
         if (!s.finished && ['CRASH!', 'TIME UP', 'TOO LOUD'].includes(cue)) {
           s.finished = true
+          const outcome = get('outcome')
+          const description = outcome.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+          s.focusedReceipt = outcome.ownerDocument.activeElement === outcome &&
+            ['shipped', 'accuracy', 'report'].every(id => description.includes(id) && get(id).innerText)
           log((i ? 'Manual ' : 'Mic ') + get('summary').innerText.replace(/\s+/g, ' '))
         }
       }
@@ -89,10 +97,17 @@ button.onclick = async () => {
     }
     assert(requests === 1 && !dest.stream.active, 'One request and stream closed')
     for (const [i,get] of [mic,manual].entries()) {
+      const s = state[i]
+      assert(s.focusedReceipt, 'Receipt focus includes score and report')
+      if (failures) {
+        assert(get('command').textContent === (i ? 'TIME UP' : 'TOO LOUD') &&
+          get('shipped').textContent === (i ? '0% shipped' : '99% shipped') &&
+          get('stamp').textContent === 'Unmerged' && !s.merged, 'Correct unmerged receipt')
+        continue
+      }
       assert(get('command').textContent === 'CRASH!' && get('shipped').textContent === '100% shipped', 'Win and crash')
       assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
         get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
-      const s = state[i]
       assert(s.cleanMerge, 'Merge hides the final target and live reading')
       assert(s.jobs.size >= 8 && s.ticket && s.panic, 'Queue, bug ticket and office panic')
       assert(Number(get('tickets').textContent) >= 1, 'Ticket count on receipt')

@@ -143,7 +143,7 @@ function updateControls() {
     footer('Mic off', phase === 'crash' ? 'Incident report · Local template' : 'Round complete')
     $('reset').hidden = !over
     text('reset','Play again')
-    if (over) $('reset').focus({preventScroll:true})
+    if (over) $('outcome').focus()
   }
   const commit = round.latestCommit
   $('commit').hidden = !commit || Boolean(round.summary)
