@@ -1,0 +1,25 @@
+# Local configuration and credentials
+AGENTS.override.md
+.env
+.env.*
+!.env.example
+.aws/
+.ssh/
+credentials.json
+secrets/
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Generated files
+.cache/
+build/
+coverage/
+dist/
+node_modules/
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
