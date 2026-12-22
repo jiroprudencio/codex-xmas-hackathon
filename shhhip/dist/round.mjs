@@ -4,10 +4,19 @@ export const limits = { quiet: 16, burst: 32, clap: 54 }
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
 
-// A full swell takes seven seconds. The chart and scorer share this clock.
+// One level per second. Interpolate through the last beat back to the start.
+const sequence = [
+  55, 80, 80, 50, 30, 30, 48, 32, 57, 80,
+  80, 50, 30, 30, 55, 80, 64, 80, 50, 30
+]
 export const tolerance = 12
 export function targetAt(seconds) {
-  return Math.round(55 + 25 * Math.sin(seconds * 2 * Math.PI / 7))
+  // Integer milliseconds keep the chart history and the live cursor in sync at wraparound.
+  const period = sequence.length * 1000
+  const time = ((Math.round(seconds * 1000) % period) + period) % period
+  const i = Math.floor(time / 1000)
+  const next = sequence[(i + 1) % sequence.length]
+  return Math.round(sequence[i] + (next - sequence[i]) * (time % 1000) / 1000)
 }
 
 export function match(target, live) {

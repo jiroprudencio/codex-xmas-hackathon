@@ -58,6 +58,12 @@ function city(t) {
         if((i*7+j*3+k)%7<4) box(x+2+j*3,k,2,2,(k+i)%3?gold:'#f39598')
     }
   }
+  // Snow stays behind the window frames and the desk.
+  for(let i=0;i<36;i++) {
+    const x=68+(i*71)%202+3*Math.sin(i+t*.7)
+    const y=(i*29+t*(5+i%3))%91
+    box(x,y,i%4?1:2,i%4?1:2,'#fff8edce')
+  }
   for(const x of [63,132,205,274]) {
     box(x,0,4,95,edge)
     box(x+4,0,1,95,'#ffb995')
@@ -87,6 +93,25 @@ function plant(x,y,s) {
   box(-4,-5,2,4,'#eb7457')
   c.restore()
 }
+function christmasTree(x,base) {
+  slab(x-5,base-7,11,8,'#b95356')
+  box(x-4,base-5,3,4,'#ed8465')
+  for(let tier=2;tier>=0;tier--) {
+    const y=base-33+tier*7
+    for(let row=0;row<13;row++) {
+      const width=Math.floor(row*(8+tier*3)/12)
+      box(x-width-1,y+row,2*width+3,2,ink)
+      box(x-width,y+row,width+1,1,'#51b887')
+      box(x+1,y+row,width,1,'#206458')
+    }
+    box(x-tier*3-4,y+9,3,3,[pink,gold,blue][tier])
+    box(x+tier*2+1,y+6,3,3,[gold,blue,pink][tier])
+  }
+  glow(x,base-34,11,'#ffce7299')
+  box(x-1,base-37,3,7,gold)
+  box(x-3,base-35,7,3,gold)
+  star(x,base-34,white)
+}
 function office(t) {
   box(0,0,400,152,'#583762')
   for(let x=1;x<400;x+=8) box(x,0,1,125,'#4b335c')
@@ -107,13 +132,13 @@ function office(t) {
     box(13,51+i,Math.min(29,6+i),1,edge)
     box(41-i,53+i,i+1,1,'#342756')
   }
-  oval(298,26,28,28,ink)
-  oval(300,28,24,24,'#c37e84')
-  oval(302,30,20,20,'#ffe3ad')
-  for(let i=0;i<12;i++) box(312+Math.round(8*Math.sin(i*Math.PI/6)),40+Math.round(8*Math.cos(i*Math.PI/6)),1,1,edge)
-  box(311,33,2,9,ink)
-  for(let i=0;i<6;i++) box(311-i,40-i,2,2,ink)
-  box(311,39,2,2,pink)
+  oval(289,18,21,21,ink)
+  oval(291,20,17,17,'#c37e84')
+  oval(292,21,15,15,'#ffe3ad')
+  for(let i=0;i<12;i++) box(299+Math.round(6*Math.sin(i*Math.PI/6)),28+Math.round(6*Math.cos(i*Math.PI/6)),1,1,edge)
+  box(299,23,1,6,ink)
+  for(let i=0;i<5;i++) box(299-i,28-i,1,1,ink)
+  box(299,28,1,1,pink)
   slab(344,16,60,115,'#854659')
   box(348,19,52,108,edge)
   for(let i=0;i<4;i++) {
@@ -145,19 +170,39 @@ function office(t) {
     oval(x-2,y+2,5,6,colour)
     box(x-1,y+3,2,3,white)
   }
-  plant(267,91,1)
+  christmasTree(254,91)
   plant(12,139,2)
 }
 
 const colours = {
   x:ink, h:'#412443', a:'#804053', b:'#bb5a53', s:'#ffbf88', r:'#ec8068',
-  w:white, v:'#8a79a8', g:'#c9bada', m:mint, l:'#3ab3bd', p:pink, y:gold
+  w:white, v:'#8a79a8', g:'#c9bada', m:mint, l:'#3ab3bd', p:pink, y:gold,
+  c:'#ef354a', d:'#a01e46'
 }
 function sprite(x,y,rows,scale=2) {
   rows.forEach((row,j)=>[...row].forEach((key,i)=>{
     if(colours[key]) box(x+i*scale,y+j*scale,scale,scale,colours[key])
   }))
 }
+const santaHat = [
+  '        xxxxxxxxxx         ',
+  '      xxppppppppppxx       ',
+  '     xpppcccccccccccxx     ',
+  '    xpcccccddddcccccccx    ',
+  '   xpccddxddcccccccppccx   ',
+  '  xpccddxdccccccccccppccx  ',
+  '  xccddxdccccccccccccpccx  ',
+  '  xcddxddddccccccccccccdx  ',
+  '  xddxxxxxxxxxxxxxxxxxxxxx ',
+  '  xxxgwwwwwwwwwwwwwwwwwwwx ',
+  ' xxxgxwwwwwwwwwwwwwwwwwwgx ',
+  'xwwwxggggggggggggggggggggx ',
+  'xwwwgxxxxxxxxxxxxxxxxxxxx  ',
+  'xwwggx                     ',
+  ' xggx                      ',
+  '  xx                       '
+]
+const seniorHat = santaHat.map(row=>[...row].reverse().join(''))
 const dev = [
   '        xx     xxx      ',
   '   xx  xabxxxxxahx  xx  ',
@@ -227,6 +272,7 @@ function coder(t,vol) {
   slab(72,88,34,12,'#44c8bb')
   box(76,89,22,3,mint)
   sprite(70,y,dev)
+  sprite(64,y-16,santaHat)
   slab(100,96,23,10,'#207c91')
   slab(117,95+beat*3,14,8,'#ffbc87')
   slab(77,95,14,13,'#3eb6b3')
@@ -236,7 +282,7 @@ function coder(t,vol) {
   box(108,102-beat*3,10,2,'#ffe0a9')
   for(let i=0;i<3;i++) {
     const offset=(Math.floor(t*9)+i*7)%18
-    const x=68-offset,y=64+i*7-offset
+    const x=65-offset,y=69+i*7-offset
     box(x,y,3,4,'#72ddeb')
     box(x+1,y,2,2,white)
   }
@@ -269,13 +315,14 @@ function senior(t,phase) {
     hair[12]=' xssxxwwxsxsxxwwxsxssx '
   }
   sprite(x,y,hair)
+  sprite(x,y-16,seniorHat)
   if (awake) {
-    slab(x+14,y-23,9,15,pink)
-    slab(x+15,y-7,7,6,pink)
+    slab(x+43,y-24,9,15,pink)
+    slab(x+44,y-8,7,6,pink)
   } else {
     for(let i=0;i<3;i++) {
       const z=8+i*2
-      const a=x+35+10*i,b=y-7-i*10+Math.floor(Math.sin(t*2+i)*2)
+      const a=x+42+13*i,b=y-23-i*7+Math.floor(Math.sin(t*2+i)*2)
       for(const [offset,col] of [[1,edge],[0,white]]) {
         box(a,b+offset,z,2,col)
         box(a,b+z-2+offset,z,2,col)

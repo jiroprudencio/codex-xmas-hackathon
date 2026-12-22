@@ -51,6 +51,19 @@ test('the wave stays in reach, gives warning, and pauses during checkpoints', ()
   assert.equal(r.waveTime, paused)
 })
 
+test('the 20-second loop includes holds, a low bounce and a double peak', () => {
+  assert.equal(targetAt(0), 55)
+  assert.equal(targetAt(1.5), 80)
+  assert.equal(targetAt(4.5), 30)
+  assert.ok(targetAt(6) > targetAt(5) && targetAt(6) > targetAt(7))
+  assert.ok(targetAt(15) > targetAt(16) && targetAt(17) > targetAt(16))
+  assert.equal(targetAt(19.6), 45)
+  // The chart looks three seconds behind the cursor, even before time zero.
+  for (let tick = -60; tick < 400; tick++) {
+    assert.equal(targetAt(tick / 20), targetAt(tick / 20 + 20))
+  }
+})
+
 test('within 12 points counts in both directions, partial credit tails off', () => {
   for (const sign of [-1,1]) {
     assert.equal(match(50,50 + sign*12), 1)
@@ -60,16 +73,20 @@ test('within 12 points counts in both directions, partial credit tails off', () 
   }
 })
 
-test('wave tracking beats constant noise and a half-second reaction delay is playable', () => {
-  for (const steady of [0, .3, .5, .7, 1]) {
-    const r = new Round()
-    play(r, 7, steady)
-    assert.ok(r.progress < 11)
-    if (steady === 0) assert.equal(r.progress, 0)
+test('following the sequence with a delay beats every constant volume over a full loop', () => {
+  function scoreLoop(input) {
+    let total = 0
+    for (let i = 0; i < 400; i++) {
+      const t = i / 20
+      total += match(targetAt(t), input(t))
+    }
+    return total / 400
   }
-  const r = new Round()
-  for (let i=0; i<700; i++) r.tick(.01, targetAt(r.waveTime - .5) / 100)
-  assert.ok(r.progress > 15)
+  const delayed = scoreLoop(t => Math.round(targetAt(t - .5) / 10) * 10)
+  assert.ok(delayed > .85)
+  for (let level = 0; level <= 100; level++) {
+    assert.ok(scoreLoop(() => level) < .6)
+  }
 })
 
 test('90 seconds exactly, timeout records zero activity and replay is clean', () => {
