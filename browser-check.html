@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SHHHIP IT round checks</title>
+<button disabled>Run browser rounds</button>
+<pre style="white-space:pre-wrap"></pre>
+<iframe title="Mic" width="810" height="800" src="/index.html" allow="microphone 'none'"></iframe>
+<iframe title="Manual" width="360" height="760" src="/index.html" allow="microphone 'none'"></iframe>
+<p><a href="/rounds#failures" target="_blank">Check noise and timeout receipts in a separate tab</a></p>
+<script type="module">
+const failures = location.hash === '#failures'
+const button = document.querySelector('button')
+const log = message => document.querySelector('pre').textContent += message + '\n'
+if (failures) button.textContent = 'Run failure rounds'
+window.onload = () => { button.disabled = false }
+const sleep = ms => new Promise(resolve => setTimeout(resolve,ms))
+function assert(check, message) {
+  if (!check) throw Error(message)
+  log('PASS ' + message)
+}
+const frames = [...document.querySelectorAll('iframe')]
+const find = frame => id => frame.contentDocument.getElementById(id)
+const [mic, manual] = frames.map(find)
+button.onclick = async () => {
+  button.disabled = true
+  const ctx = new AudioContext()
+  const dest = ctx.createMediaStreamDestination()
+  const oscillator = ctx.createOscillator()
+  const gain = ctx.createGain()
+  gain.gain.value = 0
+  oscillator.connect(gain).connect(dest)
+  oscillator.start()
+  try {
+    const [room, keys] = frames.map(f => f.contentWindow)
+    assert(keys.document.featurePolicy?.allowsFeature('microphone') === false, 'Browser blocks physical capture')
+    manual('start').click()
+    for (let i=0; i<50 && manual('start').hidden; i++) await sleep(100)
+    assert(manual('title').textContent === 'Microphone unavailable', 'Denied capture offers recovery')
+    manual('manual').click()
+    let requests = 0
+    room.navigator.mediaDevices.getUserMedia = async constraints => {
+      requests++
+      assert(constraints.audio && !constraints.video, 'Audio only')
+      return dest.stream
+    }
+    assert(mic('source').textContent === 'Mic off', 'Mic off before start')
+    mic('start').click()
+    const state = frames.map(() => ({commits: new Set(), jobs: new Set()}))
+    const started = performance.now()
+    while (performance.now() - started < 100000) {
+      for (const [i, get] of [mic, manual].entries()) {
+        const cue = get('cue').hidden ? '' : get('command').textContent
+        const s = state[i]
+        if (!get('queue').hidden) {
+          s.jobs.add(get('job').textContent)
+          if (!get('ticket').hidden) s.ticket = true
+        }
+        if (get('title').textContent === 'Who pushed to main?') s.panic = true
+        if (get('percent').textContent === '99%' && !get('queue').hidden) throw Error('Queue during silence')
+        if (!get('commit').hidden) s.commits.add(get('commit').textContent)
+        if (!get('request').hidden) s.request = true
+        if (get('tracker').classList.contains('hot')) s.fire = true
+        if (cue === 'PR MERGED' && !s.merged) {
+          s.merged = true
+          s.cleanMerge = get('percent').textContent === '100%' && get('source').textContent === 'Mic off' &&
+            !get('target').getClientRects().length && !get('loud').getClientRects().length
+        }
+        if (cue !== s.cue) { s.cue = cue; s.since = performance.now() }
+        const age = performance.now() - s.since
+        const ship = ['LOUDER','SOFTER','ON TARGET'].includes(cue)
+        const target = parseInt(get('target').textContent)
+        if (ship && target === 100 && s.ticket) s.surge = true
+        const clap = cue === 'CLAP' && age % 650 > 380
+        // Deliberately miss the opening beat in each input mode.
+        if (ship && get('time').textContent === '01:30') continue
+        if (i === 0) {
+          const lateNoise = failures && cue === 'FREEZE' && get('percent').textContent === '99%' && age > 5000
+          const burst = clap || lateNoise || (cue === 'DARK MODE' && age > 450)
+          gain.gain.value = ship ? Math.SQRT2 * (10 ** (target / 100) - 1) / 95 : burst ? .12 : 0
+        } else if (ship && !failures) {
+          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {key:String(Math.min(9, Math.round(target / 10)))}))
+        } else if (clap && age > (s.lastClap ?? 0) + 300) {
+          get('action').click()
+          s.lastClap = age
+        } else if (cue === 'DARK MODE') {
+          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {code:'KeyD'}))
+        } else if (cue === 'FREEZE') get('action').click()
+        if (!s.finished && ['CRASH!', 'TIME UP', 'TOO LOUD'].includes(cue)) {
+          s.finished = true
+          const outcome = get('outcome')
+          const description = outcome.getAttribute('aria-describedby')?.split(/\s+/) ?? []
+          s.focusedReceipt = outcome.ownerDocument.activeElement === outcome &&
+            ['shipped', 'accuracy', 'report'].every(id => description.includes(id) && get(id).innerText)
+          log((i ? 'Manual ' : 'Mic ') + get('summary').innerText.replace(/\s+/g, ' '))
+        }
+      }
+      if (state.every(s => s.finished)) break
+      await sleep(140)
+    }
+    assert(requests === 1 && !dest.stream.active, 'One request and stream closed')
+    for (const [i,get] of [mic,manual].entries()) {
+      const s = state[i]
+      if (i === 0 || !failures) assert(s.surge, 'Printed bug reaches a 100% target')
+      assert(s.focusedReceipt, 'Receipt focus includes score and report')
+      if (failures) {
+        assert(get('command').textContent === (i ? 'TIME UP' : 'TOO LOUD') &&
+          get('shipped').textContent === (i ? '0% shipped' : '99% shipped') &&
+          get('stamp').textContent === 'Unmerged' && !s.merged, 'Correct unmerged receipt')
+        continue
+      }
+      assert(get('command').textContent === 'CRASH!' && get('shipped').textContent === '100% shipped', 'Win and crash')
+      assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
+        get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
+      assert(s.cleanMerge, 'Merge hides the final target and live reading')
+      assert(s.jobs.size >= 8 && s.ticket && s.panic, 'Queue, bug ticket and office panic')
+      assert(Number(get('tickets').textContent) >= 1, 'Ticket count on receipt')
+      assert(s.fire, 'Five-second flame')
+      assert(s.request && s.merged, 'Supervisor and PR merge')
+      assert(s.commits.size === 3 && get('log').children.length === 3, 'Commit messages and receipt')
+      assert(get('stamp').textContent === 'PR merged' && get('report').textContent.includes('audience'), 'Stamped incident report')
+    }
+    log('ROUNDS PASSED')
+    button.textContent = 'Check replay'
+    button.disabled = false
+    button.onclick = async () => {
+      for (const get of [mic,manual]) {
+        get('reset').click()
+        await sleep(200)
+        assert(get('target').getClientRects().length && get('loud').getClientRects().length &&
+          get('start').ownerDocument.activeElement === get('start'), 'Volume labels and start focus restored')
+        assert(get('time').textContent==='01:30' && get('summary').hidden && get('commit').hidden &&
+          get('request').hidden && get('queue').hidden && !get('tracker').classList.contains('hot'), 'Replay cleared')
+      }
+      log('DONE')
+    }
+  } catch (e) { log('FAIL ' + e.message) }
+  finally {
+    dest.stream.getTracks().forEach(track => track.stop())
+    await ctx.close()
+  }
+}
+</script>
