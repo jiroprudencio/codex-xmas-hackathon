@@ -2,15 +2,15 @@
 
 ## SHHHIP IT
 
-[Play the wave build locally](http://127.0.0.1:4191/). To start a fresh
+[Play the Christmas build locally](http://127.0.0.1:4195/). To start a fresh
 server when the port is free, run this command from the worktree.
 
 ```sh
-python -m http.server 4191 --bind 127.0.0.1 --directory site/dist
+python -m http.server 4195 --bind 127.0.0.1 --directory shhhip/dist
 ```
 
-The existing server on 4187 reads an ignored snapshot in `game/dist`.
-Keep those files intact for that preview. The current source is in `site/`.
+The previews on 4187 and 4191 serve ignored snapshots in `game/dist`
+and `site/dist`. Keep those files intact. The current source is in `shhhip/`.
 
 ### How to play
 
@@ -19,8 +19,9 @@ seconds, or choose **Manual mode**. Help pauses the round.
 
 Follow the gold wave at the white line. The blue dot and trail show your
 level. Look to the right for the next five seconds. Raise or lower the
-room volume to stay in the band. The wave takes seven seconds to cycle
-from 30% to 80% and back. Within 12 percentage points you ship at full
+room volume to stay in the band. The 20-second pattern includes steady holds,
+a low bounce, and a double peak. Targets range from 30% to 80%.
+Within 12 percentage points you ship at full
 speed. Beyond that the speed decreases to zero at a 22-point difference.
 Accuracy measures the share of shipping time in the band. The wave and
 accuracy clock pause during checkpoints.
@@ -63,7 +64,7 @@ Open `/rounds` on that server for two concurrent rounds. It uses browser
 permissions policy to block physical capture, supplies a synthetic stream,
 and tests manual recovery. The fixture exits after five minutes.
 
-Only `site/dist` and `site/.openai/hosting.json` belong in the private Site.
+Only `shhhip/dist` and `shhhip/.openai/hosting.json` belong in the private Site.
 See [private build review](REVIEW.md).
 
 ## Set up a checkout
