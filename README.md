@@ -1,102 +1,114 @@
-# Codex Xmas Hackathon
+# SHHHIP IT
 
-## SHHHIP IT
+[**Play SHHHIP IT in your browser**](https://shhhip-it.jjir0.chatgpt.site/) · 90 seconds · No sign-in required
 
-[Play the full office demo locally](http://127.0.0.1:4203/). To start a fresh
-server when the port is free, run this command from the worktree.
+The build is nearly ready, the senior engineer is asleep, and the whole
+room controls the release. Match the gold wave with your volume, clap
+through a merge conflict, and get everyone quiet for the last five seconds.
 
-```sh
-python -m http.server 4203 --bind 127.0.0.1 --directory app/dist
-```
+## Run a demo
 
-The [rollback preview](http://127.0.0.1:4197/) runs the demo before the printer,
-queue, and panic, at commit `29ddb52363e96dff9d678b37d709644bd36c51e9`.
-The [original chaos preview](http://127.0.0.1:4199/) runs commit `2c56a32`
-before the receipt, volume display, and flame fixes. The [previous layout](http://127.0.0.1:4201/)
-runs commit `6876e4b`. The four demo servers
-use snapshots under `.cache/`. The previews on 4187,
-4191, and 4195 serve `game/dist`, `site/dist`, and `shhhip/dist` respectively.
-Keep those snapshots intact. The current source is in `app/`.
+1. Put **one browser window** on the shared screen. Each device runs an
+   independent round. For a crowd, use one microphone facing the room.
+2. Choose **Play with mic**, allow access, and stay quiet for two seconds
+   while the game measures the background. Choose **Manual mode** to play
+   without a microphone, including while the permission request is open.
+3. Watch the white line. Keep the blue dot inside the gold band by getting
+   louder or quieter. Look right to see the next five seconds. Open
+   **How to play** to pause.
 
-### How to play
+In manual mode, drag the slider, press **0–9** to set 0–90%, or use the
+arrow keys for five-point steps. **Space** or **Mute** sets your level to
+zero. The clap and dark mode buttons and shortcuts work in both modes.
 
-Ship in 90 seconds. Choose **Play with mic** and stay quiet for two
-seconds, or choose **Manual mode**. Help pauses the round.
+| Deployment | Audience cue | What to do |
+| --- | --- | --- |
+| 25% | Freeze | Slack wakes the senior. Go quiet for the four-second check. |
+| 50% | Clap | Clap three times with gaps, tap **Clap** three times, or press **C** three times. |
+| 75% | Dark mode | Pause, then make a fresh sound. You can also tap **Dark mode** or press **D**. |
+| 90% | Freeze | The senior starts sleepwalking. Keep quiet for the six-second check. |
+| 99% | Final silence | Take two seconds to settle, then stay below 16% for five seconds. A noise during those five seconds fails the release. |
 
-Follow the gold wave at the white line. The blue dot and trail show your
-level. Look to the right for the next five seconds. Raise or lower the
-room volume to stay in the band. The 20-second pattern mixes quick half-second
-changes, a mid-tempo bounce, short holds, and a double peak. The regular
-target ranges from 25% to 85%.
-Within 12 percentage points you ship at full
-speed. Beyond that the speed decreases to zero at a 22-point difference.
-Accuracy measures the share of shipping time in the band. The wave and
-accuracy clock pause during checkpoints.
+The wave pauses at checkpoints, but the clock keeps running. **Leave more
+than seven seconds for the final silence check.** At 100% the PR merges.
+Three seconds later production crashes, and a receipt shows the round
+stats and an incident report written from a local template. Select
+**Play again** to reset.
 
-In manual mode drag the slider, press 0–9 to set 0–90%, or use the arrows
-for five-point steps. Space and Mute set the level to zero.
+## Scoring and surprises
 
-| Deployment | Action |
-| --- | --- |
-| 25% | Freeze when Slack wakes the senior. |
-| 50% | Clap three times with gaps. C or the clap button also works. |
-| 75% | For dark mode, pause briefly, then make a sound. Or press D or tap Dark mode. |
-| 90% | Freeze while the senior sleepwalks. |
-| 99% | Take two seconds to settle, then stay quiet for five seconds. |
+- The 20-second wave repeats between 25% and 85%. Stay within 12 percentage
+  points to ship at full speed. Speed drops to zero at a 22-point gap.
+  Accuracy is the share of wave time spent in the band.
+- Five consecutive seconds on target light the tracker on fire. Miss for
+  0.6 seconds and the printer can issue a bug ticket, at most once every
+  three seconds. Follow the spike to 100% and back down. **9** is close
+  enough for the peak. A checkpoint cancels the spike.
+- At 25% and 90%, the senior gives you 1.3 seconds to quiet down. A reading
+  of 16% or higher after that costs eight percentage points of progress.
+- The build queue, office panic, and Nora’s halfway receipt request are
+  part of the show. Keep following the big cue.
 
-Stay on target for five consecutive seconds to light the tracker. Miss
-for 0.6 seconds and the office printer spits out a bug ticket, at most
-once every three seconds. Watch for a peak coming towards the white line.
-It rises to 100%, holds for 0.4 seconds, and returns to the usual wave.
-Press 9 to match the peak, or drag the slider to the top. A checkpoint
-cancels the surge. The build queue advances every five seconds
-of wave time. At 50% the office panics for three seconds. Keep clapping.
-Halfway through the 90-second round, Nora requests a receipt. The printer changes
-the target without deducting points. No extra controls are needed.
+## Microphone behaviour
 
-Noise during a senior check costs eight points after the reaction window.
-Noise during final silence fails the release. The receipt shows how much
-shipped, accuracy, elapsed time, checkpoint results, commits, and bug
-tickets. At 100% the PR merges, production crashes, and a local template
-blames the audience.
+The game measures relative loudness and timing in the browser. It does
+not record audio, upload it, or recognise words. Calibration sets the
+noise floor 5% above the median background level. The game smooths the
+wave tracker and uses the direct signal for checkpoints.
 
-### Microphone behaviour
-
-The game measures relative loudness locally. It subtracts the median
-background level plus 5%, then applies a logarithmic scale. A short
-smoothing filter stabilises the shipping trace. Checkpoints use the
-direct signal. Quiet means below 16%. A clap needs a peak at 54% or
-more after at least 140 ms below 32%. Dark mode needs a fresh rise to
-32% after the same pause.
-
-Quiet sounds may register 0% if masked by the background or filtered
-by the device. Echo can merge claps, and music can break a freeze.
-The browser needs permission to use a microphone. If access is blocked,
-choose manual mode. No microphone is needed for manual play.
-
-### Verification
-
-Run `node --test`. For browser checks run `node audio-check.mjs` and
-open the printed loopback URL. The root checks synthetic Web Audio.
-Open `/rounds` on that server for two concurrent rounds. It uses browser
-permissions policy to block physical capture, supplies a synthetic stream,
-and tests manual recovery. Open `/rounds#failures` in a new tab to check the
-noise and timeout receipts. Tab once from the focused result heading to
-reach **Play again**. The fixture exits after five minutes.
-
-Only `app/dist` and `app/.openai/hosting.json` belong in the private Site.
-The [private build review](REVIEW.md) describes saved version 5. The four
-newer demos are local only.
+A clap needs a peak of at least 54% after 140 ms below 32%. Dark mode
+needs a fresh rise to 32% after the same pause. Other sounds can trigger
+either cue. Quiet buzzing can read 0%, echo can merge claps, and music
+can break a freeze. Use **Manual mode** if the room or browser makes
+microphone play unreliable.
 
 ## Set up a checkout
 
+The demo lives on `codex/shhhip-it`. For a fresh checkout from GitHub
+once the branch is published, run the following in a parent directory.
+
 ```sh
-git clone https://github.com/jiroprudencio/codex-xmas-hackathon.git
-cd codex-xmas-hackathon
+git clone --branch codex/shhhip-it https://github.com/jiroprudencio/codex-xmas-hackathon.git shhhip-it-demo
+cd shhhip-it-demo
 git config --local core.hooksPath .githooks
 ```
 
-Run the last command once per clone. It enables the pre-commit hook, which
-checks staged changes for whitespace errors and leftover conflict markers.
+The last command enables the pre-commit check for whitespace errors and
+conflict markers. From an existing checkout of the game, start here.
+The static game needs no build step, packages, or API keys.
 
-See [Contributing](CONTRIBUTING.md) for branch, verification, and review steps.
+```sh
+python -m http.server 4205 --bind 127.0.0.1 --directory app/dist
+```
+
+Open [the local game](http://127.0.0.1:4205/). Use Python 3
+(`python3` or `py -3` on some machines). If the port is busy, choose a
+free port and change the URL to match. Use loopback or HTTPS for mic access.
+
+## Tests and source
+
+Run these commands from the repository root. The checks use Node.js
+built-ins and were tested with Node.js 24.
+
+```sh
+node --test
+node audio-check.mjs
+```
+
+The second command prints a loopback URL and serves browser checks for
+five minutes. Use a Chromium browser, keep the test tab active, and run
+one check at a time. No physical mic is needed.
+
+| Path on the test server | Check |
+| --- | --- |
+| `/` | Select **Run synthetic audio check** for calibration and volume thresholds. |
+| `/rounds` | Select **Run browser rounds** for simulated audio and manual play, then **Check replay**. |
+| `/rounds#failures` | Open in a fresh tab and select **Run failure rounds** for final noise and timeout receipts. |
+
+`app/dist/` contains the editable game files. `round.mjs` owns scoring and
+checkpoints, `mic.mjs` measures sound, and `app.mjs` connects the inputs to
+the chart and office. Sites serves this directory using
+`app/.openai/hosting.json`. The browser checks and tests stay outside it.
+
+See the [version 6 release record](REVIEW.md) for the exact build and
+hosted results, and [Contributing](CONTRIBUTING.md) for the review workflow.

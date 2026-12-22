@@ -1,63 +1,97 @@
-# SHHHIP IT · Christmas build review
+# SHHHIP IT · Hackathon release review
 
-[Play the tested local version](http://127.0.0.1:4195/) in a fresh tab.
-Version 5 is saved and has no deployment ID. The owner-only
-[live Site](https://shhhip-it-night-shift.jjir0.chatgpt.site) still serves version 2.
-The access check after saving showed one owner, no other users, no editors,
-no groups, and no external visitors. Access policy revision 1 is unchanged.
+[Play SHHHIP IT online](https://shhhip-it.jjir0.chatgpt.site/). Version 6 is public.
+Anyone with the link can play without signing in. Each device runs its own round.
+See the [demo instructions](README.md#run-a-demo) for setup and controls.
 
-| Item | Value |
+## Exact build
+
+| Item | Verified value |
 | --- | --- |
-| Tested local game revision | `498a9202a918e5e12d45caca6fd3c65237d9ef22` |
-| Game and private source tree | `cfba96359073c8a4f0745f3911497cfe2cdd3ec3` |
-| Site | `appgprj_6b2a03b20d3881919e026e4b91cc39e9` |
-| Saved version 5 | `appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_c7b612be4dd48191b8893ce408188112` |
-| Private source commit | `80ec0de0e1a9d06c69f5f2f16eeaad0a6f0e66c9` |
-| Sites archive content hash | `sha256:4d545be27e38fe91f78afc4afee471634234c79a2f345b47fedf8b8abab6dcb1` |
-| Local compressed archive SHA-256 | `c6918aaf0e4d555a0e04466169a3326da3980516246fcc06d662a1bfcea73830` |
+| Tested game revision on `codex/shhhip-it` | `c2a6cc167ae297a5754392b708608202fde26441` |
+| Local `app/` and private source tree | `d822e48361d51975a31377fb32fb06f252c75d7b` |
+| Private source commit | `afa27128e94c41ad74d20316802d07abb239d9bc` |
+| Sites archive content hash | `sha256:6cf57401861a81fb4a75b631c21cb4ca6f569bc211b68a67c690a64d07bc74c3` |
+| Local compressed archive SHA-256 | `02d0fbfc18c8117bf686ad4cfcafa7d8ef78fd4a2c4f8f9d67e19ca60fb057a5` |
 
-The saved source contains nine game files under `dist/` and the hosting
-manifest. The served files matched the tested SHA-256 digests. Tests,
-documentation, and credentials are excluded. No deployment is scheduled.
+The archive contains the nine files under `dist/` and the hosting
+manifest, totalling 67,903 bytes before compression. Every file matched
+the tested revision byte for byte. Tests, documentation, and credentials
+stayed outside the package.
+The short-lived source credential was held in memory and discarded.
 
-## Deployment control for review
+## Deployment record
 
-After approval, recheck the owner-only audience, version, source commit,
-and archive hash. Use `deploy_private_site_version` with these exact
-arguments. Omit tunnel bindings and leave the audience unchanged.
+Sites confirmed deployment `appgdep_6b2a21958e488191944b062bb316d9b8`
+succeeded for the exact IDs below. The Site received version 6 privately.
+Public access was then enabled under policy revision 2. No editor access was
+added. The deployment left the tunnel bindings unchanged.
 
 ```json
 {
   "project_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9",
-  "version_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_c7b612be4dd48191b8893ce408188112"
+  "version_id": "appgprj_6b2a03b20d3881919e026e4b91cc39e9~appgver_3a88b71b6d60819183bb53fa0489b174"
 }
 ```
 
-## Verification
+## Public verification
 
-- All 20 Node tests passed, including the 20-second repeat, the history
-  before the cursor at time zero, matching boundaries, checkpoints,
-  permission handling, rollback, timeout, and final silence.
-- A simulated half-second response delay with ten-point volume steps
-  shipped in 65 seconds. A 750 ms delay shipped in 81 seconds. Holding
-  55% during shipping timed out at 94% deployed. The round still allows
-  90 seconds, and the wave pauses for the checkpoint tasks.
-- The manual browser round shipped 100% in 61 seconds at 99% accuracy.
-  A synthetic Web Audio stream shipped 100% in 62 seconds at 97% accuracy.
-  Both completed three claps, three freezes, dark mode, the crash report,
-  and replay. The microphone stream closed after the round.
-- A restricted browser frame denied capture and offered manual recovery.
-  Synthetic audio checks also covered a quiet rise, a noisy rollback,
-  rejection of sustained noise as claps, fresh dark-mode activation,
-  and failure 4.94 seconds into the final freeze.
-- Checked the festive artwork, live trace, and cues at desktop, tablet,
-  and phone sizes. The standalone preview logged no warnings or errors.
-  The embedded test page still logged one MutationObserver error without
-  a source location. It did not interrupt the runs.
-- Files served from 4195 matched the tested game revision. Port 4187 still
-  matched `17eb8a7`, and port 4191 still matched `8660a85`. The private
-  archive matched the nine assets and the hosting manifest byte for byte.
+- The short URL above returned HTTP 200 without sign-in. The previous
+  address redirects to it with HTTP 307. Sites confirmed the same public
+  version, source commit, and archive hash after the URL change.
+- The first signed-out request returned HTTP 401 during the audience change.
+  Two subsequent checks returned HTTP 200 without credentials. The game
+  body matched, and all seven scripts and the stylesheet matched byte for byte.
+  The host adds markup to the HTML.
+- The hosted microphone flow displayed the permission request. Switching
+  to manual mode worked. No browser permissions or system settings changed.
+- A hosted round timed out at 99% and correctly displayed the unmerged receipt.
+  A fresh keyboard round shipped 100% in 59 seconds with 99% accuracy,
+  three claps, dark mode, and three freezes including five seconds of final
+  silence. The merge, crash receipt, and replay worked. No warnings or errors
+  appeared in the browser console.
 
-The browser checks used synthetic audio. Physical room acoustics, device
-permission prompts, and microphone access on the hosted origin remain
-unverified. See [microphone behaviour](README.md#microphone-behaviour).
+## Local verification
+
+- All 31 Node tests passed. Checks included the sharper 20-second target,
+  the printed ticket's 100% surge, cancellation at checkpoints, and the
+  five-second final silence test.
+- The manual browser round shipped 100% in 62 seconds at 95% accuracy.
+  The simulated microphone round shipped 100% in 64 seconds at 83% accuracy.
+  Browser checks covered denied capture, keyboard and on-screen controls,
+  claps, freezes, dark mode, the merge, the crash receipt, and replay.
+- Separate rounds verified noise failure at 99% and a 90-second timeout.
+  Layout checks covered 15 viewport sizes from 320 × 568 to 2560 × 1080.
+  The receipt can scroll on short screens.
+- The standalone game logged no errors. An intermittent MutationObserver
+  error in the embedded test harness had no source location and did not
+  interrupt the runs.
+- The previews on ports 4187, 4191, 4195, 4197, 4199, 4201, and 4203
+  matched their respective revisions. Version 6 was read back from Sites
+  with the source commit, archive hash, and file count above.
+
+The game measures local relative volume and timing. Live microphone
+capture on the hosted origin and a real crowd remain unverified. Quiet buzzing can
+fall below calibration, echo can merge claps,
+and background music can break silence. Manual mode works without capture.
+See [microphone behaviour](README.md#microphone-behaviour).
+
+## Rehearsal history
+
+These snapshots refer to the original demo machine. A fresh checkout
+only needs `app/dist/`. The [local setup instructions](README.md#set-up-a-checkout)
+use a separate port.
+
+| Local port | Tested revision | Purpose |
+| --- | --- | --- |
+| 4187 | `17eb8a7` | Early audience cues |
+| 4191 | `8660a85` | Wave tracking |
+| 4195 | `ead4881` | Christmas office |
+| 4197 | `29ddb52363e96dff9d678b37d709644bd36c51e9` | Rollback checkpoint before the printer, queue, and office panic |
+| 4199 | `2c56a32` | First printer and queue demo |
+| 4201 | `6876e4b` | Receipt, volume, and flame fixes |
+| 4203 | `c2a6cc1` | Version 6 with the full-width room and ticket surge |
+
+The first three previews use `game/dist/`, `site/dist/`, and `shhhip/dist/`
+on that machine. The other four use snapshots under `.cache/`. All seven
+are excluded from the current Git tree.
