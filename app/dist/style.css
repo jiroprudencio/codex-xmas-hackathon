@@ -12,22 +12,37 @@
 }
 body {
   margin: 0;
-  min-height: 100svh;
-  background: radial-gradient(ellipse at 50% 30%, #282042, #121024 78%);
+  background: var(--ink);
   color: var(--text);
-  display: grid;
-  place-items: center;
   font: 1rem/1.5 "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 }
-main { width: min(92vw, 1200px, max(920px, 143vh)); padding: 1.25rem 0 }
+main {
+  --gutter: clamp(.875rem, 3.6vw, 5rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+header, .hud, .console, footer { padding-inline: var(--gutter) }
+.machine {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
 header, nav, .label, button, .console, footer, #choices, #controls {
   display: flex;
   align-items: center;
 }
-header { justify-content: space-between; margin-bottom: 1.25rem }
+header {
+  justify-content: space-between;
+  gap: .875rem;
+  padding-block: clamp(.75rem, 1.7vh, 1.25rem);
+  background: #151228;
+  border-bottom: 1px solid #42395c;
+}
 h1, h2, p { margin: 0 }
 canvas { display: block; image-rendering: pixelated; width: 100% }
-h1 { width: min(39%, 25rem) }
+h1 { width: clamp(14rem, 23vw, 23rem) }
 nav, #choices, #controls { gap: .75rem }
 svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 2; fill: none; flex: none }
 button {
@@ -66,14 +81,20 @@ nav button {
 button:hover { filter: brightness(1.15) }
 button:active { transform: translateY(3px); box-shadow: none }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
-.machine, dialog {
+dialog {
   background: var(--panel);
   border: 3px solid var(--line);
   border-radius: .75rem;
   box-shadow: 0 0 0 4px var(--ink), 0 7px 0 4px var(--ink), inset 0 2px #76678f;
 }
-.hud { display: grid; grid-template-columns: auto 1fr auto; padding: 1.5rem 0 }
-.hud > div { padding: 0 clamp(1rem, 2.6vw, 2.5rem); min-width: 0 }
+.hud {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding-block: clamp(.75rem, 2vh, 1.625rem);
+  gap: clamp(1rem, 2.6vw, 3rem);
+  background: linear-gradient(#221e3b, #1b182e);
+}
 .time { color: var(--gold); text-align: center }
 .label {
   text-transform: uppercase;
@@ -87,7 +108,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .label svg, .label b { color: var(--accent, var(--gold)) }
 .label b { margin-left: auto; font-size: 1.25rem; letter-spacing: 0 }
 #time { display: block; font-size: 2.125rem; letter-spacing: .04em; line-height: 1; margin-top: .25rem }
-.progress { --accent: var(--green); border-inline: 2px solid #41395d }
+.progress { --accent: var(--green); min-width: 0 }
 .track {
   height: 1.5rem;
   margin-top: .5rem;
@@ -100,10 +121,17 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 }
 .track i { flex: 1; background: #42395c }
 .track .on { background: var(--accent); box-shadow: inset 0 -3px #19092b33 }
-.scene { container-type: inline-size; overflow: hidden; position: relative; border-block: 4px solid var(--ink); background: #583762 }
+/* The canvas redraws to this rectangle. Never crop the office to fill the screen. */
+.scene {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: clamp(11rem, 32vw, 16rem);
+  background: #583762;
+}
+#office { position: absolute; inset: 0; height: 100% }
 #cue {
   position: absolute;
-  top: 2%;
+  top: 3%;
   left: 50%;
   transform: translateX(-50%);
   display: grid;
@@ -111,7 +139,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
   align-items: center;
   gap: .4em .7em;
   padding: .18em .62em;
-  font-size: clamp(1rem, 2.25cqw, 1.875rem);
+  font-size: clamp(.875rem, min(2.8vw, 3svh), 2.125rem);
   white-space: nowrap;
   background: var(--ink);
   color: var(--green);
@@ -119,7 +147,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
   box-shadow: 0 .18em var(--ink);
 }
 #command {
-  font: 1000 min(2.3em, 7vw)/1 "Arial Black", system-ui, sans-serif;
+  font: 1000 min(2.35em, 8vw, 7svh)/1 "Arial Black", system-ui, sans-serif;
   letter-spacing: .025em;
   text-shadow: 0 .06em #634775;
 }
@@ -139,11 +167,21 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
   width: var(--filled);
   background: currentColor;
 }
-.console { padding: 1.625rem 2rem; justify-content: space-between; gap: 1rem; min-height: 8.25rem }
+.console {
+  padding-block: clamp(1rem, 2.6vh, 2rem);
+  justify-content: space-between;
+  gap: 1.25rem;
+  border-top: 2px solid #433959;
+  background: linear-gradient(#26213f, var(--panel));
+}
+.message { min-width: 0; overflow-wrap: anywhere }
+#choices, #controls { flex-shrink: 0 }
+#level { width: clamp(10rem, 20vw, 22rem); height: 2.75rem; accent-color: #69eaff; cursor: pointer; margin: 0 }
+#level:focus-visible { outline: 2px solid var(--gold) }
 h2 { font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; letter-spacing: -.03em }
 .message h2::before { content: ">_"; color: var(--green); margin-right: .75rem }
-p { color: var(--soft); margin-top: .5rem; max-width: 55ch }
-footer { justify-content: center; gap: .875rem; font-size: .875rem; color: #b7afce; margin-top: 1.75rem }
+p { color: var(--soft); margin-top: .5rem; max-width: 64ch }
+footer { justify-content: center; gap: .875rem; font-size: .875rem; color: #b7afce; padding-block: .625rem; background: #151228; border-top: 1px solid #42395c }
 #source::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .5rem; background: #948ba9 }
 #source.live::before { background: var(--green) }
 #detail { border-left: 1px solid var(--line); padding-left: .875rem }
@@ -153,79 +191,8 @@ dialog b { color: var(--green) }
 dialog button { margin-top: 1rem; width: 100% }
 
 [hidden] { display: none !important }
-@media(max-width: 950px) {
-  .console { flex-direction: column; align-items: stretch; padding: 1.25rem }
-  #choices button, #controls button { flex: 1 }
-  p { max-width: none }
-  .label { font-size: .875rem; letter-spacing: 0; gap: .375rem }
-  .hud { grid-template-columns: auto 1fr auto }
-}
-@media(max-width: 725px) {
-  h1 { width: min(60%, 19rem) }
-  nav span { display: none }
-  #guide { width: 2.75rem; padding: 0 }
-  header { margin-bottom: 1rem }
-  .hud { grid-template-columns: auto 1fr; gap: .5rem; padding: .875rem 0; align-items: center }
-  .time { grid-row: span 2 }
-  .progress { border: none }
-  .hud > div { padding: 0 .75rem }
-  .hud .time { padding-right: .5rem }
-  .label { min-height: 1.25rem }
-  .label b { font-size: 1rem }
-  .label svg { width: 1rem; height: 1rem }
-  #time { font-size: 1.625rem }
-  .track { height: 1rem; margin-top: .25rem; gap: 1px }
-  #office { width: 132%; margin-left: -16% }
-  button { font-size: 1rem; padding: .5rem; gap: .375rem }
-  .console { padding: 1rem 1rem 1.25rem }
-  #choices, #controls { flex-wrap: wrap }
-  footer { gap: .5rem; font-size: .8125rem; text-align: center }
-  #detail { padding-left: .5rem }
-}
-@media(max-width: 440px) {
-  #choices { flex-direction: column; align-items: stretch }
-  .label svg { display: none }
-  .hud .time { padding-right: 0 }
-  #cue { font-size: clamp(.75rem, 3.5vw, .9375rem); top: 3%; gap: .25em .5em; padding: .25em .5em }
-  .hud > div { padding: 0 .5rem }
-  nav { gap: .375rem }
-}
-@media(max-height: 820px) and (min-width: 951px) {
-  main { width: min(94vw, max(900px, calc((100svh - 335px) * 2.6)), 1200px); padding: .625rem 0 }
-  .hud { padding: .875rem 0 }
-  .console { padding: .875rem 1.5rem }
-  .console { min-height: 6.5rem }
-  header { margin-bottom: .75rem }
-  footer { margin-top: 1rem }
-  h1 { width: 18rem }
-}
-
-#title:focus { outline: none }
-@media(max-width: 440px) and (max-height: 720px) {
-  main { padding: .5rem 0 }
-  header { margin-bottom: .75rem }
-  .console { padding: .75rem .875rem 1rem; gap: .75rem }
-  .hud { padding-block: .5rem }
-  #choices button, #controls button { min-height: 2.75rem }
-  footer { margin-top: 1.25rem }
-}
-@media(min-width: 726px) and (max-width: 950px) and (max-height: 780px) {
-  main { padding: .5rem 0 }
-  header { margin-bottom: .75rem }
-  h1 { width: 17rem }
-  .hud { padding-block: .75rem }
-  .console { padding: 1rem; gap: .75rem }
-  footer { margin-top: 1rem }
-}
-
 #spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-@media(max-width: 440px) {
-  .console h2 { font-size: 1.125rem }
-  .console p { line-height: 1.35 }
-  dialog { padding: 1rem }
-}
-
-
+#title:focus { outline: none }
 #chart {
   position: absolute;
   inset: auto 0 0;
@@ -234,45 +201,17 @@ dialog button { margin-top: 1rem; width: 100% }
   image-rendering: auto;
   pointer-events: none;
 }
-.levels { display: grid; gap: .25rem; align-content: center; min-width: 15rem }
+.levels { display: grid; gap: .25rem; align-content: center; min-width: 0 }
 .levels span { display: flex; gap: .625rem; align-items: center; font-weight: bold; text-transform: uppercase }
 .levels b { min-width: 4ch; text-align: right; font-size: 1.25rem; margin-left: auto; line-height: 1.35 }
 .levels span:first-child { color: var(--gold) }
 .levels span:last-child { color: #69eaff }
 .levels span::before { content: ""; width: .75rem; height: .75rem; background: currentColor }
 .levels span:last-child::before { border-radius: 50% }
-#level { width: clamp(9rem, 16vw, 14rem); height: 2.75rem; accent-color: #69eaff; cursor: pointer; margin: 0 }
-#level:focus-visible { outline: 2px solid var(--gold) }
 #accuracy { color: #18546c }
-@media(max-width: 950px) {
-  #level { flex: 2 }
-}
-@media(max-width: 725px) {
-  .levels { grid-template-columns: auto auto; justify-content: space-between; gap: .25rem }
-  .levels span { gap: .25rem; font-size: .875rem; text-transform: none }
-  .levels span::before { width: .5rem; height: .5rem }
-  .levels b { font-size: .9375rem }
-  #chart { height: 40% }
-  #cue { font-size: 3.2cqw }
-  #office { width: 145%; margin-left: -22.5% }
-  #level { flex-basis: 100% }
-}
-@media(max-width: 380px) {
-  .levels span::before { display: none }
-  #time { font-size: 1.25rem }
-  .hud { gap: .25rem }
-}
 
-/* The request occupies the logo slot, leaving the chart and controls fixed. */
-header { position: relative }
-header:has(#request:not([hidden])) h1 { visibility: hidden }
-#request {
-  position: absolute;
-  left: 0;
-  width: calc(100% - 15rem);
-  font-weight: bold;
-  line-height: 1.25;
-}
+/* Give the supervisor the logo slot on smaller screens. */
+#request { line-height: 1.25; font-weight: bold }
 #request b { display: block; font-size: .875rem; color: var(--gold); text-transform: uppercase }
 #commit { border-left: 1px solid var(--line); padding-left: .875rem; color: var(--gold); font-weight: bold }
 #tracker.hot { color: #ffac61 }
@@ -282,13 +221,6 @@ header:has(#request:not([hidden])) h1 { visibility: hidden }
   background: #ffdf72;
   box-shadow: 0 0 0 3px #ff6232, 0 0 12px #ff7148;
 }
-@media(max-width: 725px) {
-  #request { width: calc(100% - 6.5rem); font-size: .875rem }
-  #request b { font-size: .8125rem }
-  #source { flex-shrink: 0 }
-  #commit { text-align: left; padding-left: .5rem }
-}
-
 /* The queue shares the header with the supervisor and never covers the chart. */
 #queue { display: flex; align-items: center; gap: 1rem; line-height: 1.35; font-size: .9375rem }
 .job { display: grid; gap: .125rem; width: 18ch; font-weight: bold }
@@ -306,32 +238,127 @@ header:has(#request:not([hidden])) h1 { visibility: hidden }
 }
 #queue:has(#ticket:not([hidden])) .upcoming { display: none }
 #title.panic, #title.panic::before { color: var(--coral) }
-@media(max-width: 1150px) {
+@media (max-width: 1050px) {
   .upcoming { display: none }
+  header:has(#request:not([hidden])) h1 { display: none }
+  #level { width: 10rem }
+  button { font-size: 1rem; padding: .625rem .875rem }
 }
-@media(max-width: 950px) {
-  header:has(#queue:not([hidden])) h1 { visibility: hidden }
-  #queue { position: absolute; left: 0; gap: .5rem }
-  #ticket { order: 1 }
+@media (max-width: 850px) {
+  header:has(#queue:not([hidden])) h1 { display: none }
+  .console { flex-direction: column; align-items: stretch; gap: .75rem }
+  #choices button, #controls button { flex: 1 }
+  #level { flex: 2 }
+  .message p { max-width: none }
 }
-@media(max-width: 480px) {
-  #queue { font-size: .875rem; width: calc(100% - 6.5rem) }
-  #ticket { position: absolute; right: 0; top: 0; padding: 0 .25rem; font-size: .8125rem }
+@media (max-width: 720px) {
+  header { padding-block: .625rem; gap: .5rem }
+  h1 { width: min(60%, 18rem) }
+  nav { gap: .375rem }
+  nav span { display: none }
+  #guide { width: 2.75rem; padding: 0 }
+  .label { font-size: .8125rem; gap: .25rem; min-height: 1.25rem; letter-spacing: .02em }
+  .label svg { width: 1rem; height: 1rem }
+  .label b { font-size: 1rem }
+  #time { font-size: 1.625rem }
+  .track { height: 1rem; gap: 2px; margin-top: .25rem }
+  .levels { gap: 0 }
+  .levels span { gap: .25rem; font-size: .875rem; text-transform: none }
+  .levels span::before { width: .5rem; height: .5rem }
+  .levels b { font-size: .9375rem }
+  .hud { padding-block: .75rem; gap: .75rem }
+  footer { font-size: .8125rem; gap: .5rem; line-height: 1.35 }
+  #source { flex-shrink: 0 }
+  #detail, #commit { padding-left: .5rem }
+  button { padding: .5rem; gap: .375rem; min-height: 2.75rem }
+  .console { padding-block: 1rem }
+  .console p { line-height: 1.35 }
+  #request { font-size: .875rem }
+  #request b { font-size: .8125rem }
+  dialog { padding: 1rem }
+}
+@media (max-width: 520px) {
+  .hud { grid-template-columns: auto 1fr; gap: .375rem .875rem }
+  .time { grid-row: span 2 }
+  .levels { grid-template-columns: auto auto; justify-content: space-between; gap: .2rem }
+  .label svg { display: none }
+  .track { gap: 1px }
+  #queue { flex: 1; min-width: 0; position: relative; font-size: .875rem }
+  #ticket { position: absolute; right: 0; top: 0; padding: 0 .25rem; font-size: .8125rem; white-space: nowrap }
   #queue:has(#ticket:not([hidden])) #position { display: none }
-  .job { width: 100% }
+  .job { width: auto }
+  .console h2 { font-size: 1.125rem }
+  #controls { flex-wrap: wrap; gap: .625rem }
+  #level { flex-basis: 100% }
+  #choices { flex-wrap: wrap; gap: .5rem }
+  #choices button { flex: 1 0 auto }
+  #cue { font-size: clamp(.875rem, 4vw, 1.25rem) }
+}
+@media (max-width: 380px) {
+  .hud { gap: .25rem .5rem }
+  .levels span { font-size: .8125rem }
+  #time { font-size: 1.25rem }
+  .levels span::before, #choices svg { display: none }
+  #choices button { padding-inline: .375rem; font-size: .9375rem }
+  #queue { font-size: .8125rem }
+  .job b { font-size: .75rem }
+  .console p { font-size: .9375rem }
+}
+@media (max-height: 650px) {
+  header { padding-block: .375rem }
+  .hud { padding-block: .5rem }
+  .console { padding-block: .625rem; gap: .5rem }
+  .message p { margin-top: .25rem }
+  footer { padding-block: .375rem }
+}
+@media (max-height: 540px) and (min-width: 521px) {
+  main { --gutter: 2vw }
+  header { padding-block: .25rem }
+  h1 { width: 12rem }
+  #guide, #full { width: 2.25rem; min-height: 2.25rem; padding: 0 }
+  nav span, .label svg { display: none }
+  .hud { padding-block: .25rem }
+  #time { font-size: 1.25rem; margin: 0 }
+  .label, .levels span, .levels b, .label b { font-size: .8125rem; min-height: 0; line-height: 1.3 }
+  .levels { gap: .25rem }
+  .track { height: 1rem; gap: 1px; margin-top: .25rem }
+  .scene { min-height: 7.75rem }
+  #cue { font-size: clamp(.75rem, 3.6svh, 1rem); padding: .1em .5em; gap: .2em .5em }
+  #command { font-size: clamp(1.125rem, 6svh, 2rem) }
+  .console { flex-direction: row; align-items: center; padding-block: .5rem }
+  .console h2 { font-size: 1rem }
+  .console p { font-size: .8125rem; line-height: 1.25; margin-top: .125rem }
+  #choices, #controls { gap: .5rem }
+  #choices button, #controls button { flex: auto; font-size: .875rem; min-height: 2.5rem; padding: .5rem }
+  #choices svg { display: none }
+  #level { flex: none; width: 17vw }
+  footer { padding-block: .25rem; font-size: .75rem; line-height: 1.25 }
 }
 
+@media (max-height: 600px) and (max-width: 380px) {
+  .console { padding-block: .5rem }
+  .message p { line-height: 1.2 }
+  #controls { gap: .375rem }
+  #controls button { min-height: 2.625rem }
+  .scene { min-height: 9.25rem }
+}
+@media (max-height: 360px) and (min-width: 521px) {
+  .hud { padding-block: .1875rem }
+  .message h2 { font-size: .9375rem }
+  .console { padding-block: .375rem }
+  #queue { font-size: .875rem }
+  #level { width: 15vw }
+}
 /* Keep the last office scene behind a strip of thermal paper. */
 .done {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
   padding: 1.5rem 0 1.25rem;
 }
-.done .scene { position: absolute; inset: 0; z-index: -1; border: 0; background: var(--ink) }
-.done #office { height: 100%; width: 100%; margin: 0; object-fit: cover; opacity: .47 }
+.done .scene { position: absolute; inset: 0; z-index: -1; min-height: 0; background: var(--ink) }
+.done #office { opacity: .47 }
 .done #cue, .done .message { display: none }
-.done .console { padding: 1.25rem 0 0; min-height: 0; justify-content: center; align-items: center }
+.done .console { background: transparent; border: 0; padding: 1.25rem 0 0; min-height: 0; justify-content: center; align-items: center }
 .done #reset { background: var(--green); color: var(--ink); border-color: #bdffde; min-width: 12rem }
 #summary {
   position: relative;
@@ -357,7 +384,7 @@ header:has(#request:not([hidden])) h1 { visibility: hidden }
   justify-content: space-between;
   gap: .5rem;
 }
-.receipt-head { text-transform: uppercase; padding-bottom: .625rem }
+.receipt-head { flex-wrap: wrap; text-transform: uppercase; padding-bottom: .625rem }
 .receipt-head h2 { font-size: 1.625rem; font-weight: 900; letter-spacing: .065em; line-height: 1.05 }
 .receipt-head b { font-size: .875rem }
 #stamp {

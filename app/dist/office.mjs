@@ -27,7 +27,7 @@ function star(x,y,colour) {
   box(x-2,y,5,1,colour)
   box(x,y-2,1,5,colour)
 }
-function city(t) {
+function city(t,bay=0) {
   box(59,0,222,99,ink)
   const sky = c.createLinearGradient(0,0,0,85)
   ;['#484797','#8864c4','#e588bc','#ffa178','#ffdb88'].forEach((col,i)=>sky.addColorStop(i/4,col))
@@ -38,15 +38,17 @@ function city(t) {
     box(x,y,6+i%19,1+i%2,'#ffb8beaa')
     box(x+6,y-1,4+i%9,1,'#ffbeb49a')
   }
-  glow(203,54,37,'#ffbd62b0')
-  oval(192,43,23,23,'#fff6b3')
-  box(189,57,31,1,'#ffbc88')
-  box(191,61,25,1,'#ffac89')
+  if(!bay) {
+    glow(203,54,37,'#ffbd62b0')
+    oval(192,43,23,23,'#fff6b3')
+    box(189,57,31,1,'#ffbc88')
+    box(191,61,25,1,'#ffac89')
+  }
   for(let layer=0;layer<3;layer++) {
     for(let i=0;i<19;i++) {
       let x=63+i*12+layer*3
       if(x>265) break
-      const y=47+layer*11+(i*13+layer*4)%21+(i>9&&i<13?11:0)
+      const y=47+layer*11+(i*13+layer*4+Math.abs(bay))%21+(!bay&&i>9&&i<13?11:0)
       const col=['#b06798','#724482','#41336c'][layer]
       box(x,y,12,94-y,col)
       box(x+2,y-3,6,4,col)
@@ -61,7 +63,7 @@ function city(t) {
   // Snow stays behind the window frames and the desk.
   for(let i=0;i<36;i++) {
     const x=68+(i*71)%202+3*Math.sin(i+t*.7)
-    const y=(i*29+t*(5+i%3))%91
+    const y=(i*29+Math.abs(bay)+t*(5+i%3))%91
     box(x,y,i%4?1:2,i%4?1:2,'#fff8edce')
   }
   for(const x of [63,132,205,274]) {
@@ -112,16 +114,102 @@ function christmasTree(x,base) {
   box(x-3,base-35,7,3,gold)
   star(x,base-34,white)
 }
-function office(t) {
-  box(0,0,400,152,'#583762')
-  for(let x=1;x<400;x+=8) box(x,0,1,125,'#4b335c')
-  box(0,0,400,6,edge)
-  box(0,116,400,10,edge)
-  box(0,125,400,27,'#422c52')
-  for(let i=0;i<5;i++) {
-    box(0,126+i*6,400,1,edge)
-    for(let x=i*31%73;x<400;x+=73) box(x,126+i*6,1,6,edge)
+// Keep extending the same wall, cable and floor through both sides of the office.
+function wings(t,left,right) {
+  // Additional window bays look out on the same skyline, with just one sun.
+  for(let bay=0; ;bay++) {
+    const west=-264-bay*263, east=466+bay*263
+    if (west+231<=left && east>=right) break
+    for(const x of [west,east]) {
+      if(x+231<=left || x>=right) continue
+      c.save()
+      c.translate(x-55,0)
+      city(t,x)
+      box(55,0,231,98,'#1b144843')
+      c.restore()
+      if(bay) plant(x+(x<0?247:-16),135,1.8)
+    }
   }
+  // A taller tree with lights and parcels in front of the west window.
+  c.save()
+  c.translate(-33,116)
+  c.scale(2,2)
+  christmasTree(0,0)
+  c.restore()
+  for(let row=0;row<3;row++) {
+    const width=9+row*6
+    for(let x=-width;x<=width;x++) {
+      const y=62+row*15+Math.round(4*(1-(x/width)**2))
+      box(x-33,y,1,1,'#e5a058')
+      if(x%7===0) box(x-34,y,2,2,[white,gold,mint][row])
+    }
+  }
+  for (const [x,y,w,wrap,ribbon] of [[-58,107,21,'#91455d',gold],[-24,110,16,'#59649d',mint],[-41,114,22,'#277777',pink]]) {
+    slab(x,y,w,127-y,wrap)
+    slab(x-1,y,w+2,5,wrap)
+    box(x+w/2-2,y+1,3,125-y,ribbon)
+    box(x+w/2-5,y-3,4,3,ribbon)
+    box(x+w/2,y-3,4,3,ribbon)
+  }
+  // A glazed office door with a holly wreath and a red bow.
+  slab(411,23,48,102,'#91506a')
+  slab(414,26,42,99,'#723d57')
+  slab(418,31,34,48,edge)
+  box(420,33,30,44,'#67548b')
+  for (const x of [418,436]) slab(x,92,16,27,'#814963',edge)
+  slab(447,81,6,8,edge)
+  oval(448,82,4,4,gold)
+  oval(420,42,30,30,ink)
+  oval(422,43,26,27,'#186156')
+  oval(427,49,16,16,ink)
+  oval(428,50,14,14,'#67548b')
+  for(let i=0;i<12;i++) {
+    const angle=i*Math.PI/6
+    const x=435+Math.round(11*Math.cos(angle)), y=56+Math.round(11*Math.sin(angle))
+    oval(x-3,y-3,6,6,'#32876c')
+    box(x-2,y-2,3,1,'#72b891')
+    if(i%2) box(x,y,3,3,pink)
+  }
+  sprite(426,39,['cc.....cc','cpccpccpc','cdccpccdc','cc.c.c.cc','..cc.cc..'])
+}
+
+function room(left,top) {
+  const {width,height}=canvas
+  const right=left+width, bottom=top+height
+  box(left,top,width,height,'#583762')
+  for(let x=1+8*Math.floor(left/8);x<right;x+=8) box(x,top,1,125-top,'#4b335c')
+  if(top<0) {
+    for(const x of [54,281,372]) {
+      slab(x,top-1,9,2-top,edge)
+      box(x+2,top,1,-top,mauve)
+    }
+    box(0,-27,width,6,edge)
+    box(0,-27,width,1,mauve)
+    const shade=c.createLinearGradient(0,top,0,0)
+    shade.addColorStop(0,ink)
+    shade.addColorStop(1,'#19153300')
+    box(0,top,width,-top,shade)
+  }
+  box(left,0,width,6,edge)
+  box(left,116,width,10,edge)
+  box(left,125,width,bottom-125,'#422c52')
+  for(let y=126,i=0;y<bottom;y+=6,i++) {
+    box(left,y,width,1,edge)
+    const joint=i*31%73
+    for(let x=joint+73*Math.floor((left-joint)/73);x<right;x+=73) box(x,y,1,6,edge)
+  }
+  if(bottom>152) {
+    const shade=c.createLinearGradient(0,140,0,bottom)
+    shade.addColorStop(0,'#19153300')
+    shade.addColorStop(1,ink)
+    box(0,140,width,bottom-140,shade)
+  }
+}
+
+function office(t,left,top) {
+  const right=canvas.width+left
+  room(left,top)
+  if(canvas.width>400) wings(t,left,right)
   city(t)
   // Framed mountain print and a tiny wall clock
   slab(9,31,37,44,'#ed946d',ink)
@@ -161,10 +249,10 @@ function office(t) {
   }
   // Festoon cable and coloured bulbs
   const cord = x=>Math.round(5+12*Math.abs(Math.sin((x+18)*Math.PI/137)))
-  for(let x=0;x<400;x++) box(x,cord(x),1,2,ink)
-  for(let i=0;i<21;i++) {
+  for(let x=left;x<right;x++) box(x,cord(x),1,2,ink)
+  for(let i=Math.floor((left+5)/20);i*20+5<right+10;i++) {
     const x=i*20+5,y=cord(x)+2
-    const colour=[pink,gold,mint,'#ff91c4',blue,gold][i%6]
+    const colour=[pink,gold,mint,'#ff91c4',blue,gold][(i%6+6)%6]
     box(x-1,y,3,3,ink)
     glow(x,y+4,10,colour+'65')
     oval(x-2,y+2,5,6,colour)
@@ -521,17 +609,25 @@ function desk(t,round) {
 }
 
 export function draw(t, round, volume) {
+  // Keep all 400×152 pixels of the original stage visible, even on portrait screens.
+  const aspect=canvas.clientWidth && canvas.clientHeight ? canvas.clientWidth/canvas.clientHeight : 400/152
+  const width=Math.max(400,Math.round(152*aspect))
+  const height=Math.max(152,Math.round(400/aspect))
+  if(canvas.width!==width) canvas.width=width
+  if(canvas.height!==height) canvas.height=height
+  const left=-Math.floor((width-400)/2), top=-Math.round((height-152)*.35)
+  c.setTransform(1,0,0,1,-left,-top)
   const phase=round?.phase
-  office(t)
-  if(round?.dark) box(0,0,400,152,'#121449aa')
+  office(t,left,top)
+  if(round?.dark) box(left,top,width,height,'#121449aa')
   if (round?.requestVisible) drawSupervisor(t)
   coder(t,volume,round?.panic)
   senior(t,phase,volume,round?.panic)
   desk(t,round)
   glow(149,82,38,'#57fadd25')
   if(phase==='success') {
-    for(let i=0;i<100;i++)
-      box(i*53%400,(i*19+t*48)%152,2,4,[pink,mint,gold,white][i%4])
+    for(let i=0;i<width/4;i++)
+      box(left+i*53%width,top+(i*19+t*48)%height,2,4,[pink,mint,gold,white][i%4])
   }
   if(phase==='crash'||phase==='noise') {
     box(135,63,62,33,'#ae2146')
