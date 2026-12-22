@@ -1,15 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Round, level } from './site/dist/round.mjs'
+import { Round, level, targetAt, match } from './site/dist/round.mjs'
 import { prompt } from './site/dist/prompt.mjs'
 
 function play(r, seconds, volume = 0) {
   for (let i = 0; i < Math.round(seconds * 100); i++) r.tick(.01, volume)
 }
 
-function reach(r, phase, volume = 1) {
-  for (let i = 0; i < 9000 && r.phase !== phase; i++) r.tick(.01, volume)
+function reach(r, phase, volume) {
+  for (let i = 0; i < 9000 && r.phase !== phase; i++) r.tick(.01, volume ?? r.target / 100)
   assert.equal(r.phase, phase)
 }
 
@@ -33,14 +33,43 @@ function finalCheck() {
   return r
 }
 
-test('silence stalls and louder rooms advance faster', () => {
-  const progress = [0, .4, 1].map(v => {
+test('the wave stays in reach, gives warning, and pauses during checkpoints', () => {
+  let low = 100, high = 0
+  for (let i = 0; i < 6000; i++) {
+    const t = i / 100
+    const target = targetAt(t)
+    low = Math.min(low, target)
+    high = Math.max(high, target)
+    assert.ok(Math.abs(target - targetAt(t + .1)) <= 4)
+  }
+  assert.equal(low, 30)
+  assert.equal(high, 80)
+  const r = new Round()
+  reach(r, 'slack')
+  const paused = r.waveTime
+  reach(r, 'ship', 0)
+  assert.equal(r.waveTime, paused)
+})
+
+test('within 12 points counts in both directions, partial credit tails off', () => {
+  for (const sign of [-1,1]) {
+    assert.equal(match(50,50 + sign*12), 1)
+    assert.ok(match(50,50 + sign*17) < 1)
+    assert.ok(match(50,50 + sign*17) > match(50,50 + sign*22))
+    assert.equal(match(50,50 + sign*22), 0)
+  }
+})
+
+test('wave tracking beats constant noise and a half-second reaction delay is playable', () => {
+  for (const steady of [0, .3, .5, .7, 1]) {
     const r = new Round()
-    play(r, 5, v)
-    return r.progress
-  })
-  assert.equal(progress[0], 0)
-  assert.ok(progress[2] > progress[1] && progress[1] > 0)
+    play(r, 7, steady)
+    assert.ok(r.progress < 11)
+    if (steady === 0) assert.equal(r.progress, 0)
+  }
+  const r = new Round()
+  for (let i=0; i<700; i++) r.tick(.01, targetAt(r.waveTime - .5) / 100)
+  assert.ok(r.progress > 15)
 })
 
 test('90 seconds exactly, timeout records zero activity and replay is clean', () => {
@@ -49,24 +78,25 @@ test('90 seconds exactly, timeout records zero activity and replay is clean', ()
   assert.equal(r.phase, 'ship')
   play(r, .01)
   assert.equal(r.phase, 'timeout')
-  assert.deepEqual(r.summary, {shipped:0, seconds:90, claps:0, freezes:0, reviews:0, lost:0, dark:'Off'})
+  assert.deepEqual(r.summary, {accuracy:0, shipped:0, seconds:90, claps:0, freezes:0, reviews:0, lost:0, dark:'Off'})
   assert.equal(new Round().summary, null)
   assert.equal(new Round().left, 90)
 })
 
-test('only SHOUT, CLAP, and FREEZE during a full round in both modes', () => {
+test('a full round is winnable with ten-point steps and reaction time', () => {
   const r = new Round()
-  const seen = new Set()
+  let volume = 0
   for (let i = 0; i < 9000 && !r.summary; i++) {
-    const cue = prompt(r, false).command
-    assert.equal(prompt(r, true).command, cue)
-    seen.add(cue)
-    if (cue === 'CLAP' && i % 50 === 0) r.clap()
-    r.tick(.01, cue === 'SHOUT' && !(r.phase==='pm' && r.elapsed < .4) ? .44 : 0)
+    if (i % 50 === 0) {
+      volume = r.phase === 'ship' ? Math.round(r.target / 10) / 10 : 0
+      if (r.clapping) r.clap()
+      if (r.phase === 'pm') r.enableDark('button')
+    }
+    r.tick(.01, volume)
   }
-  assert.deepEqual([...seen].sort(), ['CLAP','FREEZE','SHOUT'])
   assert.equal(r.phase, 'success')
-  assert.ok(r.left > 5)
+  assert.ok(r.left > 10)
+  assert.ok(r.summary.accuracy > 75)
 })
 
 test('fresh peak after quiet counts once and a sustained shout never substitutes for claps', () => {
@@ -87,7 +117,7 @@ test('fresh peak after quiet counts once and a sustained shout never substitutes
   assert.equal(r.phase, 'ship')
   reach(r, 'pm')
   assert.equal(r.progress, 75)
-  assert.equal(prompt(r, true).count, '“DARK MODE”')
+  assert.equal(prompt(r, true).command, 'DARK MODE')
   play(r, 1, .9)
   assert.equal(r.dark, false)
   play(r, .3)
@@ -102,7 +132,7 @@ test('timeout preserves partial claps and the completed freeze', () => {
   r.clap()
   r.clap()
   play(r, 90)
-  assert.deepEqual(r.summary, {shipped:50, seconds:90, claps:2, freezes:1, reviews:0, lost:0, dark:'Off'})
+  assert.deepEqual(r.summary, {accuracy:100, shipped:50, seconds:90, claps:2, freezes:1, reviews:0, lost:0, dark:'Off'})
   r.clap()
   assert.equal(r.summary.claps, 2)
   assert.equal(r.phase, 'timeout')
@@ -117,7 +147,7 @@ test('review grace period and rollback count only once, even after crossing 25% 
   assert.equal(r.progress, 17)
   reach(r, 'conflict')
   play(r, 90)
-  assert.deepEqual(r.summary, {shipped:50, seconds:90, claps:0, freezes:0, reviews:1, lost:8, dark:'Off'})
+  assert.deepEqual(r.summary, {accuracy:100, shipped:50, seconds:90, claps:0, freezes:0, reviews:1, lost:8, dark:'Off'})
 })
 
 test('sleepwalking also rolls back and records net shipment', () => {
@@ -128,7 +158,8 @@ test('sleepwalking also rolls back and records net shipment', () => {
   reach(r, 'walk')
   play(r, 2, 1)
   play(r, 90)
-  assert.deepEqual(r.summary, {shipped:82, seconds:90, claps:3, freezes:1, reviews:1, lost:8, dark:'Manual'})
+  // About 37.5 of the 82.9 shipping seconds were on target before the rollback.
+  assert.deepEqual(r.summary, {accuracy:45, shipped:82, seconds:90, claps:3, freezes:1, reviews:1, lost:8, dark:'Manual'})
 })
 
 test('exactly five seconds ship, results stay frozen through the crash', () => {
@@ -139,7 +170,7 @@ test('exactly five seconds ship, results stay frozen through the crash', () => {
   r.tick(.01, 0)
   assert.equal(r.phase, 'success')
   const result = r.summary
-  assert.deepEqual(result, {shipped:100, seconds:Math.round(90-r.left), claps:3, freezes:3, reviews:0, lost:0, dark:'Manual'})
+  assert.deepEqual(result, {accuracy:100, shipped:100, seconds:Math.round(90-r.left), claps:3, freezes:3, reviews:0, lost:0, dark:'Manual'})
   play(r, 5, 1)
   assert.equal(r.phase, 'crash')
   assert.deepEqual(r.summary, result)
@@ -165,4 +196,12 @@ test('help and summary are labelled, starting clock reads 01:30', () => {
   assert.match(html, /<dialog id="how" aria-labelledby="instructions">/)
   assert.match(html, /aria-label="Round summary"/)
   assert.match(html, /role="timer">01:30</)
+})
+
+test('accuracy counts time inside the band only during shipping', () => {
+  const r = new Round()
+  play(r, 3, 0)
+  for (let i = 0; i < 100; i++) r.tick(.01, r.target / 100)
+  r.finish('timeout')
+  assert.equal(r.summary.accuracy, 25)
 })

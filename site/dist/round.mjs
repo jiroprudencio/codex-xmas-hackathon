@@ -4,6 +4,17 @@ const quiet = .16
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
 
+// A full swell takes seven seconds. The chart and scorer share this clock.
+export const tolerance = 12
+export function targetAt(seconds) {
+  return Math.round(55 + 25 * Math.sin(seconds * 2 * Math.PI / 7))
+}
+
+export function match(target, live) {
+  const miss = Math.max(0, Math.abs(target - live) - tolerance)
+  return Math.max(0, 1 - miss / 10)
+}
+
 export function level(samples, floor) {
   let sum = 0
   for (const s of samples) sum += s * s
@@ -18,7 +29,17 @@ export class Round {
   elapsed = 0
   next = 0
   darkMethod = 'Off'
-  speech = 'off'
+  waveTime = 0
+  matchedTime = 0
+  live = 0
+
+  get target() {
+    return targetAt(this.waveTime)
+  }
+
+  get onTarget() {
+    return match(this.target, this.live) === 1
+  }
 
   get dark() {
     return this.darkMethod !== 'Off'
@@ -44,6 +65,7 @@ export class Round {
   finish(phase) {
     // The celebration and subsequent crash share the same final score.
     this.summary = {
+      accuracy: this.waveTime ? Math.round(100 * this.matchedTime / this.waveTime) : 0,
       shipped: Math.floor(this.progress),
       seconds: Math.round(roundSeconds - this.left),
       claps: this.claps,
@@ -64,7 +86,7 @@ export class Round {
 
   enableDark(method) {
     if (this.phase !== 'pm') return
-    this.darkMethod = {button: 'Manual', volume: 'Volume', speech: 'Speech'}[method]
+    this.darkMethod = {button: 'Manual', volume: 'Volume'}[method]
     this.enter('ship')
   }
 
@@ -78,10 +100,14 @@ export class Round {
     this.left = Math.max(0, this.left - dt)
     if (this.left < 1e-8) return this.finish('timeout')
 
+    this.live = Math.round(volume * 100)
     switch (this.phase) {
       case 'ship': {
         const [threshold, phase] = events[this.next]
-        if (volume >= quiet) this.progress += dt * (1.65 + 1.55 * volume)
+        this.waveTime += dt
+        const score = match(this.target, this.live)
+        if (score === 1) this.matchedTime += dt
+        this.progress += dt * 2.4 * score
         if (this.progress >= threshold) {
           this.progress = threshold
           this.next++
@@ -90,8 +116,6 @@ export class Round {
         break
       }
       case 'pm':
-        // Once recognition stops, require a new burst after a short pause.
-        if (this.speech === 'listening') break
         if (volume < .32) this.still += Math.min(dt, .05)
         else if (this.still >= .14) this.enableDark('volume')
         break

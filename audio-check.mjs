@@ -44,10 +44,18 @@ document.querySelector('button').onclick = async () => {
     const high = await sample(.2)
     log('Silence / soft / loud = ' + [quiet, low, high].map(n => n.toFixed(3)).join(' / '))
     assert(mic.active && quiet < .16 && low > .16 && high > low, 'Live Web Audio analyser')
+    const mid = await sample(.05)
+    const strong = await sample(.087)
+    const levels = [low, mid, strong]
+    log('Tracking levels ' + levels.map(n => Math.round(n*100)).join(' / '))
     const round = new Round()
     const drive = (n, v) => { for (let i=0; i<n; i++) round.tick(.02,v) }
     const until = (phase, value) => {
-      for (let i=0; i<1500 && round.phase!==phase; i++) round.tick(.02, value)
+      for (let i=0; i<1500 && round.phase!==phase; i++) {
+        const nearest = levels.reduce((a,b) =>
+          Math.abs(a*100-round.target) < Math.abs(b*100-round.target) ? a : b)
+        round.tick(.02, round.phase==='ship' ? nearest : value)
+      }
       assert(round.phase===phase, 'Reached ' + phase)
     }
     const clapThree = async () => {
@@ -61,6 +69,7 @@ document.querySelector('button').onclick = async () => {
       }
     }
     until('review', high)
+    assert(round.matchedTime / round.waveTime > .8, 'Measured levels track over 80% of the wave')
     assert(round.progress === 17, 'Noisy Slack rollback')
     until('conflict', high)
     await clapThree()
@@ -69,7 +78,7 @@ document.querySelector('button').onclick = async () => {
     assert(!round.dark, 'Carried-over noise rejected at 75%')
     drive(15, await sample(0))
     drive(1, await sample(.10))
-    assert(round.darkMethod==='Volume', 'Dark mode via fresh sound, no speech service')
+    assert(round.darkMethod==='Volume', 'Dark mode via fresh sound')
     until('walk', high)
     until('ship', quiet)
     until('warning', high)

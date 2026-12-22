@@ -64,7 +64,7 @@ nav button {
 }
 #full { width: 2.75rem; padding: 0 }
 button:hover { filter: brightness(1.15) }
-button:active, button.held { transform: translateY(3px); box-shadow: none }
+button:active { transform: translateY(3px); box-shadow: none }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .machine, dialog {
   background: var(--panel);
@@ -72,7 +72,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
   border-radius: .75rem;
   box-shadow: 0 0 0 4px var(--ink), 0 7px 0 4px var(--ink), inset 0 2px #76678f;
 }
-.hud { display: grid; grid-template-columns: auto 1.75fr 1fr; padding: 1.5rem 0 }
+.hud { display: grid; grid-template-columns: auto 1fr auto; padding: 1.5rem 0 }
 .hud > div { padding: 0 clamp(1rem, 2.6vw, 2.5rem); min-width: 0 }
 #summary {
   display: flex;
@@ -119,7 +119,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 .label b { margin-left: auto; font-size: 1.25rem; letter-spacing: 0 }
 #time { display: block; font-size: 2.125rem; letter-spacing: .04em; line-height: 1; margin-top: .25rem }
 .progress { --accent: var(--green); border-inline: 2px solid #41395d }
-.volume { --accent: #ff98a1 }
 .track {
   height: 1.5rem;
   margin-top: .5rem;
@@ -132,8 +131,6 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
 }
 .track i { flex: 1; background: #42395c }
 .track .on { background: var(--accent); box-shadow: inset 0 -3px #19092b33 }
-.volume .on:nth-child(-n+11) { background: var(--green) }
-.volume .on:nth-child(n+12):nth-child(-n+15) { background: var(--gold) }
 .scene { overflow: hidden; position: relative; border-block: 4px solid var(--ink); background: #583762 }
 #cue {
   position: absolute;
@@ -185,14 +182,14 @@ dialog { width: min(92vw, 42rem); padding: 2rem; color: var(--text) }
 dialog::backdrop { background: #090719cf }
 dialog b { color: var(--green) }
 dialog button { margin-top: 1rem; width: 100% }
-#action { touch-action: none; min-width: 10rem }
+
 [hidden] { display: none !important }
 @media(max-width: 950px) {
   .console { flex-direction: column; align-items: stretch; padding: 1.25rem }
   #choices button, #controls button { flex: 1 }
   p { max-width: none }
   .label { font-size: .875rem; letter-spacing: 0; gap: .375rem }
-  .hud { grid-template-columns: auto 1.35fr 1fr }
+  .hud { grid-template-columns: auto 1fr auto }
 }
 @media(max-width: 725px) {
   h1 { width: min(60%, 19rem) }
@@ -217,7 +214,7 @@ dialog button { margin-top: 1rem; width: 100% }
   #detail { padding-left: .5rem }
 }
 @media(max-width: 440px) {
-  #choices, #controls { flex-direction: column; align-items: stretch }
+  #choices { flex-direction: column; align-items: stretch }
   .label svg { display: none }
   .hud .time { padding-right: 0 }
   #cue { font-size: clamp(.75rem, 3.5vw, .9375rem); top: 3%; gap: .25em .5em; padding: .25em .5em }
@@ -225,7 +222,7 @@ dialog button { margin-top: 1rem; width: 100% }
   nav { gap: .375rem }
 }
 @media(max-height: 820px) and (min-width: 951px) {
-  main { width: min(94vw, max(900px, calc((100svh - 305px) * 2.6)), 1200px); padding: .625rem 0 }
+  main { width: min(94vw, max(900px, calc((100svh - 335px) * 2.6)), 1200px); padding: .625rem 0 }
   .hud { padding: .875rem 0 }
   .console { padding: .875rem 1.5rem }
   .console { min-height: 6.5rem }
@@ -259,10 +256,42 @@ dialog button { margin-top: 1rem; width: 100% }
   dialog { padding: 1rem }
 }
 
-#cue.phrase { text-align: center; display: block }
-#cue.phrase #command { font-size: 1.2em }
-#cue.phrase #count { display: block; font: 900 1.8em/1.1 system-ui, sans-serif }
-#setup { max-width: 36rem }
-#setup button { margin-top: .75rem; white-space: normal }
-#setup #local { margin-top: 1.25rem }
+
+#chart {
+  position: absolute;
+  inset: auto 0 0;
+  height: 36%;
+  background: linear-gradient(#0b091a77, #0b091acf);
+  image-rendering: auto;
+  pointer-events: none;
+}
+.levels { display: grid; gap: .25rem; align-content: center; min-width: 15rem }
+.levels span { display: flex; gap: .625rem; align-items: center; font-weight: bold; text-transform: uppercase }
+.levels b { min-width: 4ch; text-align: right; font-size: 1.25rem; margin-left: auto; line-height: 1.35 }
+.levels span:first-child { color: var(--gold) }
+.levels span:last-child { color: #69eaff }
+.levels span::before { content: ""; width: .75rem; height: .75rem; background: currentColor }
+.levels span:last-child::before { border-radius: 50% }
+#level { width: clamp(9rem, 16vw, 14rem); height: 2.75rem; accent-color: #69eaff; cursor: pointer; margin: 0 }
+#level:focus-visible { outline: 2px solid var(--gold) }
+#accuracy { color: #69eaff }
 #summary dt { letter-spacing: 0 }
+#command { font-size: min(2.3em, 7vw) }
+@media(max-width: 950px) {
+  #level { flex: 2 }
+  .result { flex-wrap: wrap; gap: .375rem }
+}
+@media(max-width: 725px) {
+  .levels { grid-template-columns: auto auto; justify-content: space-between; gap: .25rem }
+  .levels span { gap: .25rem; font-size: .875rem; text-transform: none }
+  .levels span::before { width: .5rem; height: .5rem }
+  .levels b { font-size: .9375rem }
+  #chart { height: 40% }
+  #office { width: 145%; margin-left: -22.5% }
+  #level { flex-basis: 100% }
+}
+@media(max-width: 380px) {
+  .levels span::before { display: none }
+  #time { font-size: 1.25rem }
+  .hud { gap: .25rem }
+}

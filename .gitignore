@@ -26,3 +26,7 @@ Thumbs.db
 
 # Buildless Sites source
 !site/dist/
+
+
+# Existing 4187 preview (dist/ is already ignored)
+/game/.openai/hosting.json

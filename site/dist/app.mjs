@@ -2,21 +2,15 @@ import './logo.mjs'
 import { draw } from './office.mjs'
 import { Round, outcomes, roundSeconds } from './round.mjs'
 import { prompt } from './prompt.mjs'
-import { listenForDarkMode } from './speech.mjs'
+import { chart } from './chart.mjs'
 import { Microphone } from './mic.mjs'
 
 const $ = id => document.getElementById(id)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-let round, mic, calibration, last, painted, held, previousPhase
+let round, mic, calibration, last, painted, previousPhase
 let volume = 0
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-let speechEnabled = false
-let cancelSpeech
-
-function stopSpeech() {
-  cancelSpeech?.()
-  cancelSpeech = null
-}
+const slider = $('level')
+const action = $('action')
 
 function text(id, value) {
   if ($(id).textContent !== value) $(id).textContent = value
@@ -33,26 +27,19 @@ function footer(mode, note) {
   $('source').classList.toggle('live', Boolean(mic?.active))
 }
 
-function hold(state) {
-  held = state
-  $('action').classList.toggle('held', Boolean(state))
-}
-
 function reset(error) {
-  stopSpeech()
-  speechEnabled = false
   mic?.close()
   mic = round = previousPhase = null
   calibration = volume = 0
-  hold(false)
+  slider.value = 0
   $('summary').hidden = true
   $('hud').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
     ? 'Try the mic again or choose manual mode to play without audio.'
-    : 'Shout, clap, and freeze together. Ship in 90 seconds.')
-  footer('Mic off', 'Volume only by default · Speech is optional')
+    : 'Follow the gold wave with your volume. Ship in 90 seconds.')
+  footer('Mic off', 'Local volume detection · No recording')
 }
 
 function begin() {
@@ -67,17 +54,7 @@ function begin() {
 }
 
 $('title').tabIndex = -1
-$('start').onclick = () => {
-  $('optIn').hidden = !Recognition
-  $('support').hidden = Boolean(Recognition)
-  $('setup').showModal()
-}
-$('local').onclick = () => openMic(false)
-$('optIn').onclick = () => openMic(true)
-
-async function openMic(withSpeech) {
-  $('setup').close()
-  speechEnabled = withSpeech
+$('start').onclick = async () => {
   const request = mic = new Microphone()
   $('start').hidden = true
   message('Allow microphone access', 'Choose Allow in your browser, or switch to manual mode.')
@@ -101,8 +78,6 @@ $('reset').onclick = () => {
   $('start').focus()
 }
 $('guide').onclick = () => {
-  stopSpeech()
-  hold(false)
   $('how').showModal()
 }
 $('how').onclose = () => {
@@ -120,6 +95,7 @@ $('full').onclick = async () => {
 function showSummary(result) {
   $('hud').hidden = true
   text('shipped', result.shipped + '% shipped')
+  text('accuracy', result.accuracy + '% on target')
   text('seconds', result.seconds + 's')
   text('claps', result.claps + '/3')
   text('darkResult', result.dark)
@@ -132,23 +108,18 @@ function showSummary(result) {
 function updateControls() {
   const {phase} = round
   const over = outcomes.includes(phase)
-  stopSpeech()
-  if (phase === 'pm') {
-    cancelSpeech = listenForDarkMode(round, Boolean(mic && speechEnabled), Recognition)
-  }
   const tap = round.clapping || phase === 'pm'
-  if (tap) hold(false)
-  $('action').hidden = Boolean(round.summary || (mic && !tap))
-  text('action', round.clapping ? 'Clap · C' : phase === 'pm' ? 'Dark mode · D' : 'Hold to shout')
-  if (!mic) footer('Manual mode', 'Space to shout · C to clap · Release to freeze')
-  else footer('Mic live', speechEnabled && !round.dark
-    ? 'Phrase check at 75% · Browser may send audio to vendor'
-    : 'Volume only · Below 16% counts as quiet')
+  slider.hidden = Boolean(mic || tap || round.summary)
+  action.hidden = Boolean(round.summary || (mic && !tap))
+  if (tap) slider.value = 0
+  text('action', round.clapping ? 'Clap · C' : phase === 'pm' ? 'Dark mode · D' : 'Mute')
+  if (!mic) footer('Manual mode', '0–9 or arrows to adjust · Space to mute')
+  else footer('Mic live', 'Below 16% counts as quiet')
   if (round.summary) {
     showSummary(round.summary)
     mic?.close()
     mic = null
-    hold(false)
+    slider.value = 0
     footer('Mic off', phase === 'crash' ? 'Incident report · Local template' : 'Round complete')
     $('reset').hidden = !over
     text('reset','Play again')
@@ -157,45 +128,33 @@ function updateControls() {
   previousPhase = phase
 }
 
-function tapAction() {
-  if (round?.clapping) round.clap()
-  else if (round?.phase === 'pm') round.enableDark('button')
-  else return
+action.onclick = () => {
+  if (round.clapping) round.clap()
+  else if (round.phase === 'pm') round.enableDark('button')
+  else slider.value = 0
   if (round.phase !== previousPhase) updateControls()
 }
 
-let pressedAsNoise = false
-const action = $('action')
-action.onpointerdown = event => {
-  pressedAsNoise = !round.clapping && round.phase !== 'pm'
-  if (!pressedAsNoise) return
-  action.setPointerCapture(event.pointerId)
-  hold(true)
-}
-action.onlostpointercapture = () => hold(false)
-action.onclick = event => {
-  if (!event.detail || !pressedAsNoise) tapAction()
-}
-action.oncontextmenu = event => event.preventDefault()
 window.addEventListener('keydown', e => {
   if (!round || round.summary || $('how').open || e.altKey || e.ctrlKey || e.metaKey) return
+  if ((e.code === 'KeyC' && round.clapping) || (e.code === 'KeyD' && round.phase === 'pm')) {
+    if (!e.repeat) action.click()
+    return
+  }
+  if (slider.hidden) return
+  if (/^[0-9]$/.test(e.key)) slider.value = Number(e.key) * 10
   if (e.code === 'Space' && (e.target.tagName !== 'BUTTON' || e.target === action)) {
     e.preventDefault()
-    if (e.repeat) return
-    if (round.clapping || round.phase === 'pm') tapAction()
-    else if (!mic) hold(true)
+    slider.value = 0
   }
-  if (!e.repeat && ((e.code === 'KeyC' && round.clapping) ||
-    (e.code === 'KeyD' && round.phase === 'pm'))) tapAction()
+  if (e.key.startsWith('Arrow')) {
+    e.preventDefault()
+    const up = e.key === 'ArrowUp' || e.key === 'ArrowRight'
+    slider.value = Number(slider.value) + (up ? 5 : -5)
+  }
 })
-window.addEventListener('keyup', e => {
-  if (e.code === 'Space') hold(false)
-})
-window.addEventListener('blur', () => hold(false))
 window.addEventListener('pagehide', () => reset())
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stopSpeech()
-  hold(false)
   last = performance.now()
 })
 
@@ -212,7 +171,7 @@ function meter(id, label, count) {
   }
 }
 const progress = meter('progress','percent',36)
-const loud = meter('volume','loud',18)
+
 
 function renderPrompt() {
   $('cue').hidden = !round
@@ -222,13 +181,9 @@ function renderPrompt() {
   text('command', command)
   text('count', count)
   $('cue').dataset.tone = tone
-  $('cue').classList.toggle('phrase', round.phase === 'pm')
-  if (round.phase === 'pm' && mic && round.speech !== 'listening') {
-    footer('Mic live', 'Volume only · Words are not checked')
-  }
   $('beats').hidden = fill === undefined
   if (fill !== undefined) $('beats').style.setProperty('--filled', Math.round(fill * 100) + '%')
-  text('spoken', command + ' ' + (round.clapping || round.phase === 'pm' ? count : ''))
+  text('spoken', command + ' ' + (round.clapping ? count : ''))
 }
 
 function frame(now) {
@@ -244,7 +199,9 @@ function frame(now) {
         begin()
       }
     } else if (round) {
-      volume = mic ? mic.read() : held ? 1 : 0
+      const raw = mic ? mic.read() : Number(slider.value) / 100
+      // Smooth room fluctuations, but keep single claps and silence checks immediate.
+      volume = mic && round.phase === 'ship' ? raw + (volume - raw) * Math.exp(-dt / .16) : raw
       round.tick(dt,volume)
       if (round.phase !== previousPhase) updateControls()
     }
@@ -255,7 +212,11 @@ function frame(now) {
     const pad = n => String(n).padStart(2,'0')
     text('time',pad(Math.floor(s/60))+':'+pad(s%60))
     progress(Math.floor(round?.progress || 0))
-    loud(Math.round(volume*100))
+    const phase = round?.phase ?? 'ship'
+    text('target', phase === 'ship' ? (round?.target ?? 55) + '%' :
+      phase === 'conflict' ? '≥54%' : phase === 'pm' ? '≥32%' : '<16%')
+    text('loud', (round?.live ?? 0) + '%')
+    chart(round)
     renderPrompt()
     draw(reduced.matches ? 0 : now/1000,round,volume)
   }
