@@ -18,19 +18,22 @@ export const limits = { quiet: 16, burst: 32, clap: 54 }
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
 
-// One level per second. Interpolate through the last beat back to the start.
+// Half-second beats. Repeated levels give the room time to settle between jumps.
 const sequence = [
-  55, 80, 80, 50, 30, 30, 48, 32, 57, 80,
-  80, 50, 30, 30, 55, 80, 64, 80, 50, 30
+  55, 55, 85, 85, 85, 55, 50, 55, 25, 25,
+  35, 50, 62, 50, 35, 35, 50, 65, 80, 85,
+  85, 55, 40, 25, 25, 25, 25, 55, 45, 55,
+  85, 85, 50, 50, 85, 85, 60, 30, 30, 30
 ]
+const beat = 500
 export const tolerance = 12
 export function targetAt(seconds) {
   // Integer milliseconds keep the chart history and the live cursor in sync at wraparound.
-  const period = sequence.length * 1000
+  const period = sequence.length * beat
   const time = ((Math.round(seconds * 1000) % period) + period) % period
-  const i = Math.floor(time / 1000)
+  const i = Math.floor(time / beat)
   const next = sequence[(i + 1) % sequence.length]
-  return Math.round(sequence[i] + (next - sequence[i]) * (time % 1000) / 1000)
+  return Math.round(sequence[i] + (next - sequence[i]) * (time % beat) / beat)
 }
 
 export function match(target, live) {
@@ -60,9 +63,10 @@ export class Round {
   tickets = 0
   missTime = 0
   lastTicket = Infinity
+  surges = []
   panicStart = Infinity
 
-  // Effects read the active game clock. They never change the score or the timer.
+  // The queue waits while the wave is paused at a checkpoint.
   get jobIndex() {
     return Math.min(Math.floor((this.waveTime + 1e-8) / 5), jobs.length - 1)
   }
@@ -76,7 +80,7 @@ export class Round {
   }
 
   get printing() {
-    return this.phase === 'ship' && this.printAge < 1.6
+    return this.surges.length > 0 && this.printAge < 1.6
   }
 
   get panic() {
@@ -88,6 +92,9 @@ export class Round {
     if (this.missTime >= .6 - 1e-8 && this.printAge >= 3 - 1e-8) {
       this.tickets++
       this.lastTicket = this.left
+      // The three-second chart history can still show the preceding ticket.
+      if (this.surges.length === 2) this.surges.shift()
+      this.surges.push(this.waveTime)
     }
   }
 
@@ -108,8 +115,22 @@ export class Round {
     return this.summary?.shipped === 100
   }
 
+  // One target for scoring, the gold line, and its five-second preview.
+  targetAfter(offset) {
+    const time = this.waveTime + offset
+    for (const start of this.surges) {
+      const age = time - start
+      if (age < .55 || age > 2.95) continue
+      // Join the original wave at both ends. The ramp takes one second each way.
+      if (age < 1.55) return 100 - Math.round((100 - targetAt(start + .55)) * (1.55 - age))
+      if (age > 1.95) return 100 - Math.round((100 - targetAt(start + 2.95)) * (age - 1.95))
+      return 100
+    }
+    return targetAt(time)
+  }
+
   get target() {
-    return targetAt(this.waveTime)
+    return this.targetAfter(0)
   }
 
   get onTarget() {
@@ -131,6 +152,7 @@ export class Round {
 
   enter(phase) {
     this.phase = phase
+    this.surges.length = 0
     if (phase === 'conflict') this.panicStart = this.left
     this.missTime = 0
     this.streak = 0

@@ -10,7 +10,7 @@ export function prompt(r, manual) {
   const clap = manual ? 'Tap C or the clap button three times.' : 'Clap three times with a short pause between claps.'
   const prompts = {
     ship: [r.onTarget ? 'ON TARGET' : r.live < r.target ? 'LOUDER' : 'SOFTER',
-      shipping[r.next], manual ? 'Drag the slider or use 0–9. Space mutes.' : 'Keep your dot inside the gold wave.'],
+      r.printing ? 'Bug surge to 100%!' : shipping[r.next], manual ? 'Drag the slider or use 0–9. Space mutes.' : 'Keep your dot inside the gold wave.'],
     slack: ['FREEZE', 'Slack ping! The senior woke up.', freeze + ' Avoid a code review.', left(4)],
     conflict: ['CLAP', 'Merge conflict!', clap, claps + '/3'],
     pm: ['DARK MODE', 'AI product manager wants dark mode', manual ? 'Press D or tap Dark mode.' : 'Pause, then make a sound. Or press D.'],

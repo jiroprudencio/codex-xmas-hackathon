@@ -30,11 +30,13 @@ export function chart(round, reduced) {
   }
   ctx.clearRect(0, 0, width, height)
   const time = round ? -round.left : 0
-  const wave = round?.waveTime ?? 0
   const x = offset => (offset + 3) * width / 8
   const y = level => height - 10 - (height - 20) * level / 100
   const { label, target, wave: shipping, edge } = guide(round)
-  const goal = offset => shipping ? targetAt(wave + offset) : target
+  const goal = offset => {
+    if (!shipping) return target
+    return round ? round.targetAfter(offset) : targetAt(offset)
+  }
   if (round !== lastRound || round?.phase !== lastPhase) history.length = 0
   lastRound = round
   lastPhase = round?.phase
@@ -46,7 +48,7 @@ export function chart(round, reduced) {
   for (let i = -3; i <= 5; i++) ctx.fillRect(x(i), 0, 1, height)
 
   ctx.beginPath()
-  for (let i = -60; i <= 100; i++) ctx.lineTo(x(i/20), y(goal(i/20) + (shipping ? tolerance : 0)))
+  for (let i = -60; i <= 100; i++) ctx.lineTo(x(i/20), y(Math.min(100, goal(i/20) + (shipping ? tolerance : 0))))
   for (let i = 100; i >= -60; i--) {
     ctx.lineTo(x(i/20), y(shipping ? goal(i/20) - tolerance : edge))
   }

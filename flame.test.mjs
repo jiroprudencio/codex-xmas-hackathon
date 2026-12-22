@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {Round} from './app/dist/round.mjs'
 import assert from 'node:assert/strict'
 
 test('the flame and sparks stay inside the chart at high levels without moving the cursor', async t => {
@@ -27,13 +28,15 @@ test('the flame and sparks stay inside the chart at high levels without moving t
     canvas.clientWidth = width
     canvas.clientHeight = height
     for (const live of [80, 92]) {
-      const round = {phase: 'ship', target: 80, live, waveTime: 9.6, left: 80.4}
+      const round = Object.assign(new Round(), {live, waveTime: 9.6, left: 80.4})
       chart(round, false)
       const expected = cursor
       for (const reduced of [false, true]) {
         for (const left of [80, 80.2, 80.4]) {
           top = Infinity
-          chart({...round, left, onFire: true}, reduced)
+          round.left = left
+          round.streak = 5
+          chart(round, reduced)
           assert.deepEqual(cursor, expected)
           assert.ok(top >= 0, `Flame clipped at ${width}×${height}, ${live}% (top ${top})`)
           assert.ok(top < cursor.y - cursor.radius, 'Flame must extend above the dot')

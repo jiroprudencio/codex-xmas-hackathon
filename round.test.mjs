@@ -40,10 +40,10 @@ test('the wave stays in reach, gives warning, and pauses during checkpoints', ()
     const target = targetAt(t)
     low = Math.min(low, target)
     high = Math.max(high, target)
-    assert.ok(Math.abs(target - targetAt(t + .1)) <= 4)
+    assert.ok(Math.abs(target - targetAt(t + .1)) <= 7)
   }
-  assert.equal(low, 30)
-  assert.equal(high, 80)
+  assert.equal(low, 25)
+  assert.equal(high, 85)
   const r = new Round()
   reach(r, 'slack')
   const paused = r.waveTime
@@ -53,11 +53,19 @@ test('the wave stays in reach, gives warning, and pauses during checkpoints', ()
 
 test('the 20-second loop includes holds, a low bounce and a double peak', () => {
   assert.equal(targetAt(0), 55)
-  assert.equal(targetAt(1.5), 80)
-  assert.equal(targetAt(4.5), 30)
+  assert.equal(targetAt(1.5), 85)
+  assert.equal(targetAt(4.5), 25)
+  // This six-second run allows a streak with a 300 ms response delay.
+  for (let tick = 86; tick <= 200; tick++) {
+    const t = tick / 20
+    assert.equal(match(targetAt(t), targetAt(t - .3)), 1)
+  }
   assert.ok(targetAt(6) > targetAt(5) && targetAt(6) > targetAt(7))
   assert.ok(targetAt(15) > targetAt(16) && targetAt(17) > targetAt(16))
-  assert.equal(targetAt(19.6), 45)
+  const changes = Array.from({length:40}, (_, i) => targetAt((i+1)/2) - targetAt(i/2))
+  assert.ok(changes.filter(delta => delta >= 28).length >= 4, 'Sharp climbs')
+  assert.ok(changes.filter(delta => delta <= -28).length >= 4, 'Sharp drops')
+  assert.ok(changes.filter(delta => !delta).length >= 12, 'Time to hold a level')
   // The chart looks three seconds behind the cursor, even before time zero.
   for (let tick = -60; tick < 400; tick++) {
     assert.equal(targetAt(tick / 20), targetAt(tick / 20 + 20))
@@ -83,9 +91,11 @@ test('following the sequence with a delay beats every constant volume over a ful
     return total / 400
   }
   const delayed = scoreLoop(t => Math.round(targetAt(t - .5) / 10) * 10)
-  assert.ok(delayed > .85)
+  // The quick ramps reward leading the cursor. Even half a second late beats a fixed input.
+  assert.ok(scoreLoop(t => Math.round(targetAt(t - .25) / 10) * 10) > .9)
+  assert.ok(delayed > .68)
   for (let level = 0; level <= 100; level++) {
-    assert.ok(scoreLoop(() => level) < .6)
+    assert.ok(scoreLoop(() => level) < Math.min(.6, delayed))
   }
 })
 
@@ -105,7 +115,7 @@ test('a full round is winnable with ten-point steps and reaction time', () => {
   let volume = 0
   for (let i = 0; i < 9000 && !r.summary; i++) {
     if (i % 50 === 0) {
-      volume = r.phase === 'ship' ? Math.round(r.target / 10) / 10 : 0
+      volume = r.phase === 'ship' ? Math.min(9, Math.round(r.target / 10)) / 10 : 0
       if (r.clapping) r.clap()
       if (r.phase === 'pm') r.enableDark('button')
     }

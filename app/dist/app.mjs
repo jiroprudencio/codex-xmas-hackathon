@@ -233,7 +233,7 @@ function frame(now) {
     } else if (round) {
       const raw = mic ? mic.read() : Number(slider.value) / 100
       // Smooth room fluctuations, but keep single claps and silence checks immediate.
-      volume = mic && round.phase === 'ship' ? raw + (volume - raw) * Math.exp(-dt / .16) : raw
+      volume = mic && round.phase === 'ship' ? raw + (volume - raw) * Math.exp(-dt / .1) : raw
       round.tick(dt,volume)
       if (round.phase !== previousPhase) updateControls()
     }

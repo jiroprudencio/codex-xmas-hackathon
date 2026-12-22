@@ -68,6 +68,7 @@ button.onclick = async () => {
         const age = performance.now() - s.since
         const ship = ['LOUDER','SOFTER','ON TARGET'].includes(cue)
         const target = parseInt(get('target').textContent)
+        if (ship && target === 100 && s.ticket) s.surge = true
         const clap = cue === 'CLAP' && age % 650 > 380
         // Deliberately miss the opening beat in each input mode.
         if (ship && get('time').textContent === '01:30') continue
@@ -76,7 +77,7 @@ button.onclick = async () => {
           const burst = clap || lateNoise || (cue === 'DARK MODE' && age > 450)
           gain.gain.value = ship ? Math.SQRT2 * (10 ** (target / 100) - 1) / 95 : burst ? .12 : 0
         } else if (ship && !failures) {
-          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {key:String(Math.round(target / 10))}))
+          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {key:String(Math.min(9, Math.round(target / 10)))}))
         } else if (clap && age > (s.lastClap ?? 0) + 300) {
           get('action').click()
           s.lastClap = age
@@ -98,6 +99,7 @@ button.onclick = async () => {
     assert(requests === 1 && !dest.stream.active, 'One request and stream closed')
     for (const [i,get] of [mic,manual].entries()) {
       const s = state[i]
+      if (i === 0 || !failures) assert(s.surge, 'Printed bug reaches a 100% target')
       assert(s.focusedReceipt, 'Receipt focus includes score and report')
       if (failures) {
         assert(get('command').textContent === (i ? 'TIME UP' : 'TOO LOUD') &&
@@ -111,7 +113,8 @@ button.onclick = async () => {
       assert(s.cleanMerge, 'Merge hides the final target and live reading')
       assert(s.jobs.size >= 8 && s.ticket && s.panic, 'Queue, bug ticket and office panic')
       assert(Number(get('tickets').textContent) >= 1, 'Ticket count on receipt')
-      assert(s.fire && s.request && s.merged, 'Flame, supervisor and PR merge')
+      assert(s.fire, 'Five-second flame')
+      assert(s.request && s.merged, 'Supervisor and PR merge')
       assert(s.commits.size === 3 && get('log').children.length === 3, 'Commit messages and receipt')
       assert(get('stamp').textContent === 'PR merged' && get('report').textContent.includes('audience'), 'Stamped incident report')
     }
