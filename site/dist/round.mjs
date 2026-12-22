@@ -1,6 +1,6 @@
 export const roundSeconds = 90
 const events = [[25, 'slack'], [50, 'conflict'], [75, 'pm'], [90, 'walk'], [99, 'warning']]
-const quiet = .16
+export const limits = { quiet: 16, burst: 32, clap: 54 }
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
 
@@ -46,7 +46,6 @@ export class Round {
   }
   still = 0
   claps = 0
-  beats = 0
   freezes = 0
   reviews = 0
   summary = null
@@ -59,7 +58,6 @@ export class Round {
     this.phase = phase
     this.elapsed = 0
     this.still = 0
-    this.beats = 0
   }
 
   finish(phase) {
@@ -81,7 +79,7 @@ export class Round {
     if (!this.clapping) return
     this.claps++
     this.still = 0
-    if (++this.beats === 3) this.enter('ship')
+    if (this.claps === 3) this.enter('ship')
   }
 
   enableDark(method) {
@@ -117,19 +115,16 @@ export class Round {
         break
       }
       case 'pm':
-        if (volume < .32) this.still += Math.min(dt, .05)
-        else if (this.still >= .14) this.enableDark('volume')
-        else this.still = 0
-        break
       case 'conflict':
-        // A cheer carried across the checkpoint cannot count as a clap.
-        if (volume < .32) this.still += Math.min(dt, .05)
-        else if (volume >= .54 && this.still >= .14) this.clap()
+        // A carried-over cheer cannot count as a new burst.
+        if (this.live < limits.burst) this.still += Math.min(dt, .05)
         else if (this.still < .14) this.still = 0
+        else if (this.phase === 'pm') this.enableDark('volume')
+        else if (this.live >= limits.clap) this.clap()
         break
       case 'slack':
       case 'walk':
-        if (this.elapsed >= 1.3 && volume >= quiet) {
+        if (this.elapsed >= 1.3 && this.live >= limits.quiet) {
           this.reviews++
           this.progress -= rollback
           this.enter('review')
@@ -145,7 +140,7 @@ export class Round {
         if (this.elapsed >= 2) this.enter('hush')
         break
       case 'hush':
-        if (volume >= quiet) this.finish('noise')
+        if (this.live >= limits.quiet) this.finish('noise')
         else if (this.elapsed >= 5 - 1e-8) {
           this.freezes++
           this.progress = 100

@@ -1,21 +1,18 @@
-function shipping(r) {
-  if (r.next === 0) return 'Wake the build server!'
-  if (r.next === 1) return 'The senior is asleep'
-  if (r.next === 2) return 'Merge conflict resolved!'
-  if (r.next === 3) return 'Dark mode activated!'
-  return 'One last push!'
-}
+const shipping = [
+  'Wake the build server!', 'The senior is asleep', 'Merge conflict resolved!',
+  'Dark mode activated!', 'One last push!'
+]
 
 export function prompt(r, manual) {
-  const {phase, elapsed, beats, summary} = r
+  const {phase, elapsed, claps, summary} = r
   const left = duration => Math.max(1, Math.ceil(duration - elapsed)) + 's'
   const freeze = manual ? 'Mute with Space or set level to 0.' : 'Go silent.'
-  const clap = manual ? 'Tap C or the clap button three times.' : 'Clap three times with a short pause between beats.'
+  const clap = manual ? 'Tap C or the clap button three times.' : 'Clap three times with a short pause between claps.'
   const prompts = {
     ship: [r.onTarget ? 'ON TARGET' : r.live < r.target ? 'LOUDER' : 'SOFTER',
-      shipping(r), manual ? 'Drag the slider or use 0–9. Space mutes.' : 'Keep your dot inside the gold wave.'],
+      shipping[r.next], manual ? 'Drag the slider or use 0–9. Space mutes.' : 'Keep your dot inside the gold wave.'],
     slack: ['FREEZE', 'Slack ping! The senior woke up.', freeze + ' Avoid a code review.', left(4)],
-    conflict: ['CLAP', 'Merge conflict!', clap, beats + '/3'],
+    conflict: ['CLAP', 'Merge conflict!', clap, claps + '/3'],
     pm: ['DARK MODE', 'AI product manager wants dark mode', manual ? 'Press D or tap Dark mode.' : 'Pause, then make a sound. Or press D.'],
     walk: ['FREEZE', 'The senior is sleepwalking!', freeze + ' Wait until they fall asleep.', left(6)],
     review: ['FREEZE', 'Code review! −8 points', '“Could we make this a microservice?” Wait for the wave.', left(1.8)],
@@ -28,5 +25,5 @@ export function prompt(r, manual) {
   }
   const [command, title, hint, count = ''] = prompts[phase]
   const tone = ['ON TARGET','SHIPPED!'].includes(command) ? 'go' : ['ship','conflict','pm'].includes(phase) ? 'task' : 'stop'
-  return {command, title, hint, count, tone, fill: r.clapping ? beats / 3 : undefined}
+  return {command, title, hint, count, tone, fill: r.clapping ? claps / 3 : undefined}
 }

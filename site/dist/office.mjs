@@ -246,7 +246,7 @@ function coder(t,vol) {
   }
 }
 function senior(t,phase) {
-  const walk=phase==='walk', awake=['review','wake','slack','crash','noise'].includes(phase)
+  const walk=phase==='walk', awake=['review','slack','crash','noise'].includes(phase)
   const x=walk?Math.round(284-39*Math.sin(t*.95)**2):288
   const y=walk?43+Math.floor(2*Math.sin(t*8)):awake?51:60+Math.round(Math.sin(t*2))
   oval(252,134,96,12,edge)

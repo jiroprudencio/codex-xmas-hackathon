@@ -33,7 +33,7 @@ function reset(error) {
   calibration = volume = 0
   slider.value = 0
   $('summary').hidden = true
-  $('hud').hidden = false
+  $('hud').hidden = $('chart').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
@@ -93,7 +93,7 @@ $('full').onclick = async () => {
 }
 
 function showSummary(result) {
-  $('hud').hidden = true
+  $('hud').hidden = $('chart').hidden = true
   text('shipped', result.shipped + '% shipped')
   text('accuracy', result.accuracy + '% on target')
   text('seconds', result.seconds + 's')
@@ -112,7 +112,7 @@ function updateControls() {
   slider.hidden = Boolean(mic || tap || round.summary)
   action.hidden = Boolean(round.summary || (mic && !tap))
   if (tap) slider.value = 0
-  text('action', round.clapping ? 'Clap · C' : phase === 'pm' ? 'Dark mode · D' : 'Mute')
+  text('action', {conflict: 'Clap · C', pm: 'Dark mode · D'}[phase] ?? 'Mute')
   if (!mic) footer('Manual mode', '0–9 or arrows to adjust · Space to mute')
   else footer('Mic live', 'Below 16% counts as quiet')
   if (round.summary) {
@@ -158,20 +158,16 @@ document.addEventListener('visibilitychange', () => {
   last = performance.now()
 })
 
-function meter(id, label, count) {
-  const bar = $(id)
-  for (let i=0; i<count; i++) bar.append(document.createElement('i'))
-  let old
-  return n => {
-    if (old === n) return
-    old = n
-    bar.setAttribute('aria-valuenow', n)
-    text(label,n+'%')
-    for (let i=0; i<count; i++) bar.children[i].classList.toggle('on', i < Math.round(n*count/100))
-  }
-}
-const progress = meter('progress','percent',36)
+const bar = $('progress')
+for (let i = 0; i < 36; i++) bar.append(document.createElement('i'))
 
+function progress(percent) {
+  if (bar.getAttribute('aria-valuenow') === String(percent)) return
+  bar.setAttribute('aria-valuenow', percent)
+  text('percent', percent + '%')
+  const filled = Math.round(percent * bar.children.length / 100)
+  for (let i = 0; i < bar.children.length; i++) bar.children[i].classList.toggle('on', i < filled)
+}
 
 function renderPrompt() {
   $('cue').hidden = !round
@@ -212,11 +208,10 @@ function frame(now) {
     const pad = n => String(n).padStart(2,'0')
     text('time',pad(Math.floor(s/60))+':'+pad(s%60))
     progress(Math.floor(round?.progress || 0))
-    const phase = round?.phase ?? 'ship'
-    text('target', phase === 'ship' ? (round?.target ?? 55) + '%' :
-      phase === 'conflict' ? '≥54%' : phase === 'pm' ? '≥32%' : '<16%')
-    text('loud', (round?.live ?? 0) + '%')
-    chart(round)
+    if (!round?.summary) {
+      text('target', chart(round))
+      text('loud', (round?.live ?? 0) + '%')
+    }
     renderPrompt()
     draw(reduced.matches ? 0 : now/1000,round,volume)
   }

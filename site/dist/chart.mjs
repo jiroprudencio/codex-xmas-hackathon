@@ -1,16 +1,26 @@
-import { targetAt, tolerance } from './round.mjs'
+import { targetAt, tolerance, limits } from './round.mjs'
 
 const canvas = document.getElementById('chart')
 const ctx = canvas.getContext('2d')
 const gold = '#ffcf77'
 const blue = '#69eaff'
 const history = []
-let lastRound
+let lastRound, lastPhase
+
+function guide(round) {
+  if (!round || round.phase === 'ship') {
+    const target = round?.target ?? targetAt(0)
+    return { label: target + '%', target, wave: true }
+  }
+  if (round.clapping || round.phase === 'pm') {
+    const target = round.clapping ? limits.clap : limits.burst
+    return { label: '≥' + target + '%', target, edge: 100 }
+  }
+  return { label: '<' + limits.quiet + '%', target: limits.quiet, edge: 0 }
+}
 
 // Show the last three seconds of input and the next five seconds of the wave.
 export function chart(round) {
-  canvas.hidden = Boolean(round?.summary)
-  if (canvas.hidden) return
   const width = canvas.clientWidth, height = canvas.clientHeight
   const ratio = Math.min(devicePixelRatio, 2)
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -23,13 +33,11 @@ export function chart(round) {
   const wave = round?.waveTime ?? 0
   const x = offset => (offset + 3) * width / 8
   const y = level => height - 10 - (height - 20) * level / 100
-  const phase = round?.phase ?? 'ship'
-  const shipping = phase === 'ship'
-  const threshold = {conflict: 54, pm: 32}[phase] ?? 16
-  const goal = offset => shipping ? targetAt(wave + offset) : threshold
-  const radius = shipping ? tolerance : 0
-  if (round !== lastRound || !round) history.length = 0
+  const { label, target, wave: shipping, edge } = guide(round)
+  const goal = offset => shipping ? targetAt(wave + offset) : target
+  if (round !== lastRound || round?.phase !== lastPhase) history.length = 0
   lastRound = round
+  lastPhase = round?.phase
   if (round && history.at(-1)?.time !== time) history.push({time, level:round.live})
   while (history.length && history[0].time < time - 3.1) history.shift()
 
@@ -38,10 +46,9 @@ export function chart(round) {
   for (let i = -3; i <= 5; i++) ctx.fillRect(x(i), 0, 1, height)
 
   ctx.beginPath()
-  for (let i = -60; i <= 100; i++) ctx.lineTo(x(i/20), y(goal(i/20) + radius))
+  for (let i = -60; i <= 100; i++) ctx.lineTo(x(i/20), y(goal(i/20) + (shipping ? tolerance : 0)))
   for (let i = 100; i >= -60; i--) {
-    const edge = shipping ? goal(i/20) - radius : threshold === 16 ? 0 : 100
-    ctx.lineTo(x(i/20), y(edge))
+    ctx.lineTo(x(i/20), y(shipping ? goal(i/20) - tolerance : edge))
   }
   ctx.fillStyle = '#ffbf4045'
   ctx.fill()
@@ -72,4 +79,5 @@ export function chart(round) {
   ctx.strokeStyle = '#100c22'
   ctx.lineWidth = 2
   ctx.stroke()
+  return label
 }

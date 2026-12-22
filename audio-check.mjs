@@ -60,7 +60,7 @@ document.querySelector('button').onclick = async () => {
     }
     const clapThree = async () => {
       drive(25, high)
-      assert(round.beats===0, 'Continuous sound rejected')
+      assert(round.claps===0, 'Continuous sound rejected')
       const before = round.claps
       for (let i=1; i<=3; i++) {
         drive(10, await sample(0))
