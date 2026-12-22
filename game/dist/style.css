@@ -1,0 +1,198 @@
+* { box-sizing: border-box }
+:root {
+  color-scheme: dark;
+  --ink: #0b091a;
+  --panel: #211d39;
+  --text: #fff4df;
+  --soft: #c5bfdc;
+  --line: #544b74;
+  --green: #69f2be;
+  --gold: #ffcf77;
+  --coral: #ff8889;
+}
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(ellipse at 50% 30%, #282042, #121024 78%);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  font: 1rem/1.5 "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+main { width: min(92vw, 1200px, max(920px, 143vh)); padding: 1.25rem 0 }
+header, nav, .label, button, .console, footer, #choices, #controls {
+  display: flex;
+  align-items: center;
+}
+header { justify-content: space-between; margin-bottom: 1.25rem }
+h1, h2, p { margin: 0 }
+canvas { display: block; image-rendering: pixelated; width: 100% }
+h1 { width: min(39%, 25rem) }
+nav, #choices, #controls { gap: .75rem }
+svg { width: 1.25rem; height: 1.25rem; stroke: currentColor; stroke-width: 2; fill: none; flex: none }
+button {
+  color: var(--text);
+  background: #3c345d;
+  border: 2px solid #746893;
+  border-radius: .375rem;
+  min-height: 3.25rem;
+  padding: .75rem 1.125rem;
+  font-family: inherit;
+  font-size: 1.0625rem;
+  font-weight: bold;
+  box-shadow: inset 0 -3px #160e3744, 0 4px var(--ink);
+  cursor: pointer;
+  gap: .625rem;
+  justify-content: center;
+  white-space: nowrap;
+  touch-action: manipulation;
+  user-select: none;
+}
+button.primary {
+  background: var(--green);
+  border-color: #abffda;
+  color: #112a2d;
+  box-shadow: inset 0 -4px #30bd94, 0 4px var(--ink);
+}
+nav button {
+  font-size: 1rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  min-height: 2.75rem;
+  padding: .625rem .875rem;
+  box-shadow: 0 2px var(--ink);
+}
+#full { width: 2.75rem; padding: 0 }
+button:hover { filter: brightness(1.15) }
+button:active, button.held { transform: translateY(3px); box-shadow: none }
+button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px }
+.machine, dialog {
+  background: var(--panel);
+  border: 3px solid var(--line);
+  border-radius: .75rem;
+  box-shadow: 0 0 0 4px var(--ink), 0 7px 0 4px var(--ink), inset 0 2px #76678f;
+}
+.hud { display: grid; grid-template-columns: auto 1.75fr 1fr; padding: 1.5rem 0 }
+.hud > div { padding: 0 clamp(1rem, 2.6vw, 2.5rem); min-width: 0 }
+.time { color: var(--gold); text-align: center }
+.label {
+  text-transform: uppercase;
+  font-weight: bold;
+  font-size: .9375rem;
+  letter-spacing: .08em;
+  gap: .5rem;
+  color: var(--soft);
+  min-height: 1.75rem;
+}
+.label svg, .label b { color: var(--accent, var(--gold)) }
+.label b { margin-left: auto; font-size: 1.25rem; letter-spacing: 0 }
+#time { display: block; font-size: 2.125rem; letter-spacing: .04em; line-height: 1; margin-top: .25rem }
+.progress { --accent: var(--green); border-inline: 2px solid #41395d }
+.volume { --accent: #ff98a1 }
+.track {
+  height: 1.5rem;
+  margin-top: .5rem;
+  background: var(--ink);
+  border: 2px solid #100d23;
+  outline: 1px solid #504568;
+  display: flex;
+  gap: 3px;
+  padding: 2px;
+}
+.track i { flex: 1; background: #42395c }
+.track .on { background: var(--accent); box-shadow: inset 0 -3px #19092b33 }
+.volume .on:nth-child(-n+11) { background: var(--green) }
+.volume .on:nth-child(n+12):nth-child(-n+15) { background: var(--gold) }
+.scene { overflow: hidden; position: relative; border-block: 4px solid var(--ink); background: #583762 }
+#cue {
+  position: absolute;
+  top: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: bold;
+  font-size: clamp(1rem, 2vw, 1.625rem);
+  padding: .375rem 1rem;
+  white-space: nowrap;
+  background: var(--ink);
+  color: var(--gold);
+  border: 2px solid;
+  box-shadow: 0 4px var(--ink);
+}
+.console { padding: 1.625rem 2rem; justify-content: space-between; gap: 1rem; min-height: 8.25rem }
+h2 { font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.25; letter-spacing: -.03em }
+.message h2::before { content: ">_"; color: var(--green); margin-right: .75rem }
+p { color: var(--soft); margin-top: .5rem; max-width: 55ch }
+footer { justify-content: center; gap: .875rem; font-size: .875rem; color: #b7afce; margin-top: 1.75rem }
+#source::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .5rem; background: #948ba9 }
+#source.live::before { background: var(--green) }
+#detail { border-left: 1px solid var(--line); padding-left: .875rem }
+dialog { width: min(90vw, 36rem); padding: 2rem; color: var(--text) }
+dialog::backdrop { background: #090719cf }
+dialog b { color: var(--green) }
+dialog button { margin-top: 1rem; width: 100% }
+#action { touch-action: none }
+[hidden] { display: none !important }
+@media(max-width: 950px) {
+  .console { flex-direction: column; align-items: stretch; padding: 1.25rem }
+  #choices button, #controls button { flex: 1 }
+  p { max-width: none }
+  .label { font-size: .875rem; letter-spacing: 0; gap: .375rem }
+  .hud { grid-template-columns: auto 1.35fr 1fr }
+}
+@media(max-width: 725px) {
+  h1 { width: min(60%, 19rem) }
+  nav span { display: none }
+  #guide { width: 2.75rem; padding: 0 }
+  header { margin-bottom: 1rem }
+  .hud { grid-template-columns: auto 1fr; gap: .5rem; padding: .875rem 0; align-items: center }
+  .time { grid-row: span 2 }
+  .progress { border: none }
+  .hud > div { padding: 0 .75rem }
+  .hud .time { padding-right: .5rem }
+  .label { min-height: 1.25rem }
+  .label b { font-size: 1rem }
+  .label svg { width: 1rem; height: 1rem }
+  #time { font-size: 1.625rem }
+  .track { height: 1rem; margin-top: .25rem; gap: 1px }
+  #office { width: 132%; margin-left: -16% }
+  button { font-size: 1rem; padding: .5rem; gap: .375rem }
+  .console { padding: 1rem 1rem 1.25rem }
+  #choices, #controls { flex-wrap: wrap }
+  footer { gap: .5rem; font-size: .8125rem; text-align: center }
+  #detail { padding-left: .5rem }
+}
+@media(max-width: 440px) {
+  #choices, #controls { flex-direction: column; align-items: stretch }
+  .label svg { display: none }
+  .hud .time { padding-right: 0 }
+  #cue { font-size: .875rem; top: 2%; padding: .125rem .5rem }
+  .hud > div { padding: 0 .5rem }
+  nav { gap: .375rem }
+}
+@media(max-height: 820px) and (min-width: 951px) {
+  main { width: min(94vw, max(900px, calc((100svh - 305px) * 2.6)), 1200px); padding: .625rem 0 }
+  .hud { padding: .875rem 0 }
+  .console { padding: .875rem 1.5rem }
+  .console { min-height: 6.5rem }
+  header { margin-bottom: .75rem }
+  footer { margin-top: 1rem }
+  h1 { width: 18rem }
+}
+
+#title:focus { outline: none }
+@media(max-width: 440px) and (max-height: 720px) {
+  main { padding: .5rem 0 }
+  header { margin-bottom: .75rem }
+  .console { padding: .75rem .875rem 1rem; gap: .75rem }
+  .hud { padding-block: .5rem }
+  #choices button, #controls button { min-height: 2.75rem }
+  footer { margin-top: 1.25rem }
+}
+@media(min-width: 726px) and (max-width: 950px) and (max-height: 780px) {
+  main { padding: .5rem 0 }
+  header { margin-bottom: .75rem }
+  h1 { width: 17rem }
+  .hud { padding-block: .75rem }
+  .console { padding: 1rem; gap: .75rem }
+  footer { margin-top: 1rem }
+}
