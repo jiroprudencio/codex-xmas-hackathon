@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { Round, level, targetAt, match } from './shhhip/dist/round.mjs'
-import { prompt } from './shhhip/dist/prompt.mjs'
+import { Round, level, targetAt, match } from './app/dist/round.mjs'
+import { prompt } from './app/dist/prompt.mjs'
 
 function play(r, seconds, volume = 0) {
   for (let i = 0; i < Math.round(seconds * 100); i++) r.tick(.01, volume)
@@ -209,7 +209,7 @@ test('microphone measures volume above the room floor', () => {
 })
 
 test('help and summary are labelled, starting clock reads 01:30', () => {
-  const html = readFileSync(new URL('./shhhip/dist/index.html', import.meta.url), 'utf8')
+  const html = readFileSync(new URL('./app/dist/index.html', import.meta.url), 'utf8')
   assert.match(html, /<dialog id="how" aria-labelledby="instructions">/)
   assert.match(html, /aria-label="Round summary"/)
   assert.match(html, /role="timer">01:30</)

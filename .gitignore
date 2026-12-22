@@ -25,8 +25,9 @@ node_modules/
 Thumbs.db
 
 # Buildless Sites source
-!shhhip/dist/
+!app/dist/
 
-# Running previews on 4187 and 4191 use their original dist/ directories.
+# Running previews on 4187, 4191, and 4195 use their original dist/ directories.
 /game/.openai/hosting.json
 /site/.openai/hosting.json
+/shhhip/.openai/hosting.json
