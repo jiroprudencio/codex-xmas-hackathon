@@ -4,23 +4,55 @@ export class Microphone {
   floor = .004
   readings = []
   samples = new Float32Array(2048)
+  waitingFor = null
+  waited = 0
+
+  get state() {
+    const track = this.stream?.getTracks()[0]
+    if (!this.stream?.active || !track || track.readyState === 'ended') return 'ended'
+    if (this.context.state !== 'running') return this.context.state
+    return track.muted ? 'muted' : 'ready'
+  }
 
   get active() {
-    return Boolean(this.stream?.active && !this.stream.getTracks()[0].muted &&
-      this.context?.state === 'running')
+    return this.state === 'ready'
+  }
+
+  // Start on the user gesture. A pending resume must not block a granted stream.
+  async resume() {
+    if (this.resuming) return
+    this.resuming = true
+    try {
+      await this.context.resume()
+    } catch {
+      // The state check below also covers browsers that never settle resume().
+    } finally {
+      this.resuming = false
+    }
+  }
+
+  check(dt) {
+    const state = this.state
+    if (state === 'ready' || state === 'ended' || state === 'closed') {
+      this.waitingFor = null
+      this.waited = 0
+      return state
+    }
+    if (state === 'suspended' && this.waitingFor !== state) this.resume()
+    this.waitingFor = state
+    this.waited += dt
+    return this.waited < 3 ? 'waiting' : state
   }
 
   async open(devices = navigator.mediaDevices, Context = window.AudioContext) {
     try {
       this.context = new Context()
-      const ready = Promise.resolve(this.context.resume()).then(() => true, () => false)
+      this.resume()
       this.stream = await devices.getUserMedia({
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
       })
       // Manual mode can take over while the permission prompt is open.
       if (!this.context) return this.close()
-      if (!await ready) throw Error('Audio context unavailable')
-      if (!this.context) return
       this.analyser = this.context.createAnalyser()
       this.analyser.fftSize = this.samples.length
       this.context.createMediaStreamSource(this.stream).connect(this.analyser)
@@ -52,7 +84,7 @@ export class Microphone {
   close() {
     this.stream?.getTracks().forEach(track => track.stop())
     this.stream = null
-    this.context?.close()
+    if (this.context && this.context.state !== 'closed') this.context.close()
     this.context = null
   }
 }

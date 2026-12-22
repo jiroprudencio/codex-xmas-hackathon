@@ -43,7 +43,23 @@ button.onclick = async () => {
       return dest.stream
     }
     assert(mic('source').textContent === 'Mic off', 'Mic off before start')
+    // Only override the synthetic track's reported state, never a real input.
+    const track = dest.stream.getAudioTracks()[0]
+    async function interrupt(ms) {
+      Object.defineProperty(track, 'muted', {configurable: true, value: true})
+      try {
+        await sleep(ms)
+        assert(mic('source').textContent === 'Mic paused' && mic('cue').hidden, 'Paused while input is missing')
+      } finally { delete track.muted }
+    }
+    const warming = interrupt(500)
     mic('start').click()
+    await warming
+    assert(dest.stream.active && mic('start').hidden, 'A muted start keeps the same stream')
+    const deadline = performance.now() + 3000
+    while (mic('source').textContent === 'Mic paused' && performance.now() < deadline) await new Promise(requestAnimationFrame)
+    assert(mic('source').textContent === 'Mic live' && mic('title').textContent === 'Measuring the room…',
+      'Calibration resumes when the input returns')
     const state = frames.map(() => ({commits: new Set(), jobs: new Set()}))
     const started = performance.now()
     while (performance.now() - started < 100000) {
@@ -73,6 +89,14 @@ button.onclick = async () => {
         // Deliberately miss the opening beat in each input mode.
         if (ship && get('time').textContent === '01:30') continue
         if (i === 0) {
+          if (!failures && cue === 'FREEZE' && get('percent').textContent === '99%' &&
+              get('count').textContent === '3s' && !s.paused) {
+            await interrupt(1200)
+            assert(dest.stream.active && get('count').textContent === '3s',
+              'Missing audio cannot count as final silence')
+            s.paused = true
+          }
+          if (s.paused && get('source').textContent === 'Mic live' && cue === 'FREEZE') s.resumed = true
           const lateNoise = failures && cue === 'FREEZE' && get('percent').textContent === '99%' && age > 5000
           const burst = clap || lateNoise || (cue === 'DARK MODE' && age > 450)
           gain.gain.value = ship ? Math.SQRT2 * (10 ** (target / 100) - 1) / 95 : burst ? .12 : 0
@@ -94,7 +118,8 @@ button.onclick = async () => {
         }
       }
       if (state.every(s => s.finished)) break
-      await sleep(140)
+      // Follow the displayed target on repaint, even when timers are throttled.
+      await new Promise(requestAnimationFrame)
     }
     assert(requests === 1 && !dest.stream.active, 'One request and stream closed')
     for (const [i,get] of [mic,manual].entries()) {
@@ -107,6 +132,7 @@ button.onclick = async () => {
           get('stamp').textContent === 'Unmerged' && !s.merged, 'Correct unmerged receipt')
         continue
       }
+      if (i === 0) assert(s.paused && s.resumed, 'Final silence resumed after mute')
       assert(get('command').textContent === 'CRASH!' && get('shipped').textContent === '100% shipped', 'Win and crash')
       assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
         get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
