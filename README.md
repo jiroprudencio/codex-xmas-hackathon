@@ -2,63 +2,69 @@
 
 ## SHHHIP IT
 
-Play the 90-second, audience-powered deployment game at
-[the local preview](http://127.0.0.1:4187/). To start a fresh preview from
-this worktree with Python 3, run the following if the port is free.
+[Play the wave build locally](http://127.0.0.1:4191/). To start a fresh
+server when the port is free, run this command from the worktree.
 
 ```sh
-python -m http.server 4187 --bind 127.0.0.1 --directory site/dist
+python -m http.server 4191 --bind 127.0.0.1 --directory site/dist
 ```
 
-Choose **Manual mode** to play without mic access. **Play with mic** offers
-local volume detection by default and an optional phrase check for one
-round. Allow mic access, then stay quiet for the two-second calibration.
-Help pauses play. Each round allows 90 seconds of active play.
+The existing server on 4187 reads an ignored snapshot in `game/dist`.
+Keep those files intact for that preview. The current source is in `site/`.
 
-| Cue | What to do | Fallback |
-| --- | --- | --- |
-| SHOUT | Make noise to advance. Louder rooms ship faster. | Hold Space or the shout button in manual mode. |
-| CLAP | At 50%, pause and clap three times with gaps to resolve the conflict. | Tap C or the clap button three times. |
-| SHOUT “DARK MODE” | At 75%, pause and say the phrase together. | Press D or tap Dark mode. |
-| FREEZE | Stay silent at 25%, 90%, and 99%. | Release Space or the button. |
+### How to play
 
-A noisy wake-up after the reaction window costs eight percentage points.
-At 99%, settle within two seconds and stay below the quiet threshold for
-five seconds. The round summary shows net progress, elapsed time, claps,
-completed freezes, reviews, losses, and how dark mode was enabled.
-After success the score stays visible through the crash and local report.
+Ship in 90 seconds. Choose **Play with mic** and stay quiet for two
+seconds, or choose **Manual mode**. Help pauses the round.
 
-### What the microphone hears
+Follow the gold wave at the white line. The blue dot and trail show your
+level. Look to the right for the next five seconds. Raise or lower the
+room volume to stay in the band. The wave takes seven seconds to cycle
+from 30% to 80% and back. Within 12 percentage points you ship at full
+speed. Beyond that the speed decreases to zero at a 22-point difference.
+Accuracy measures the share of shipping time in the band. The wave and
+accuracy clock pause during checkpoints.
 
-Volume mode processes sound in the browser. The game subtracts the median
-background level plus a 5% margin. The display is relative to that level.
-Quiet buzzing can still show 0% if masked by the room or filtered by the
-input device. Below 16% on the game meter counts as quiet. Each clap needs
-a new peak of at least 54% after at least 140 ms below 32%. Echo can
-merge claps, and background speech or music can break a freeze.
+In manual mode drag the slider, press 0–9 to set 0–90%, or use the arrows
+for five-point steps. Space and Mute set the level to zero.
 
-At 75%, volume mode accepts a new burst at 32% or more after a short
-gap. It does not check words. The optional English phrase check tries
-once for up to seven seconds. It accepts a final “dark mode” transcript
-or repetitions. If it misses, is unsupported, or is denied, the volume
-check and D/button remain available while mic capture continues.
+| Deployment | Action |
+| --- | --- |
+| 25% | Freeze when Slack wakes the senior. |
+| 50% | Clap three times with gaps. C or the clap button also works. |
+| 75% | For dark mode, pause briefly, then make a sound. Or press D or tap Dark mode. |
+| 90% | Freeze while the senior sleepwalks. |
+| 99% | Take two seconds to settle, then stay quiet for five seconds. |
 
-**Before enabling speech, get the room’s agreement.** The browser may
-send room audio to its speech provider. See
-[MDN’s browser support and processing notes](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
-The game does not store audio or transcripts. Voices can overlap, a single
-speaker can trigger the phrase, and group participation cannot be verified.
+Noise during a senior check costs eight points after the reaction window.
+Noise during final silence fails the release. Check the summary for net
+progress, accuracy, elapsed time, and checkpoint results. Success leads
+to a crash and a local incident report.
+
+### Microphone behaviour
+
+The game measures relative loudness locally. It subtracts the median
+background level plus 5%, then applies a logarithmic scale. A short
+smoothing filter stabilises the shipping trace. Checkpoints use the
+direct signal. Quiet means below 16%. A clap needs a peak at 54% or
+more after at least 140 ms below 32%. Dark mode needs a fresh rise to
+32% after the same pause.
+
+Quiet sounds may register 0% if masked by the background or filtered
+by the device. Echo can merge claps, and music can break a freeze.
+The browser needs permission to use a microphone. If access is blocked,
+choose manual mode. No microphone is needed for manual play.
 
 ### Verification
 
-Run `node --test` with Node 24. Run `node audio-check.mjs` and open its
-printed loopback URL to run the synthetic browser test. Its temporary server
-exits after three minutes. The oscillator feeds a MediaStream directly
-without using the microphone or speakers. The speech tests use simulated
-recognition results and do not contact a speech provider.
+Run `node --test`. For browser checks run `node audio-check.mjs` and
+open the printed loopback URL. The root checks synthetic Web Audio.
+Open `/rounds` on that server for two concurrent rounds. It uses browser
+permissions policy to block physical capture, supplies a synthetic stream,
+and tests manual recovery. The fixture exits after five minutes.
 
 Only `site/dist` and `site/.openai/hosting.json` belong in the private Site.
-There is no build step. See [private build review](REVIEW.md).
+See [private build review](REVIEW.md).
 
 ## Set up a checkout
 

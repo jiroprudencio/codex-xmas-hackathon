@@ -1,6 +1,6 @@
 // Local-only browser check. Audio goes to a synthetic MediaStream, never to speakers.
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, existsSync } from 'node:fs'
 
 const html = `<!doctype html>
 <title>SHHHIP IT audio check</title>
@@ -102,8 +102,13 @@ const server = createServer((req,res)=>{
   if (req.url==='/') {
     res.setHeader('Content-Type','text/html')
     res.end(html)
-  } else if (['/round.mjs','/mic.mjs'].includes(req.url)) {
-    res.setHeader('Content-Type','text/javascript')
+  } else if (req.url === '/rounds') {
+    res.setHeader('Content-Type','text/html')
+    res.end(readFileSync(new URL('./browser-check.html',import.meta.url)))
+  } else if (/^\/(index\.html|style\.css|[a-z]+\.mjs)$/.test(req.url) &&
+      existsSync(new URL('./site/dist'+req.url,import.meta.url))) {
+    const type = req.url.endsWith('.mjs') ? 'javascript' : req.url.split('.').pop()
+    res.setHeader('Content-Type','text/' + type + '; charset=utf-8')
     res.end(readFileSync(new URL('./site/dist'+req.url,import.meta.url)))
   } else {
     res.writeHead(404)
@@ -111,4 +116,4 @@ const server = createServer((req,res)=>{
   }
 })
 server.listen(0,'127.0.0.1',()=>console.log('http://127.0.0.1:'+server.address().port+'/'))
-setTimeout(()=>server.close(), 180000)
+setTimeout(()=>server.close(), 300000)

@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SHHHIP IT round checks</title>
+<button disabled>Run browser rounds</button>
+<pre></pre>
+<iframe title="Mic" width="810" height="800" src="/index.html" allow="microphone 'none'"></iframe>
+<iframe title="Manual" width="360" height="760" src="/index.html" allow="microphone 'none'"></iframe>
+<script type="module">
+const button = document.querySelector('button')
+const log = message => document.querySelector('pre').textContent += message + '\n'
+window.onload = () => { button.disabled = false }
+const sleep = ms => new Promise(resolve => setTimeout(resolve,ms))
+function assert(check, message) {
+  if (!check) throw Error(message)
+  log('PASS ' + message)
+}
+const frames = [...document.querySelectorAll('iframe')]
+const find = frame => id => frame.contentDocument.getElementById(id)
+const [mic, manual] = frames.map(find)
+button.onclick = async () => {
+  button.disabled = true
+  const ctx = new AudioContext()
+  const dest = ctx.createMediaStreamDestination()
+  const oscillator = ctx.createOscillator()
+  const gain = ctx.createGain()
+  gain.gain.value = 0
+  oscillator.connect(gain).connect(dest)
+  oscillator.start()
+  try {
+    const [room, keys] = frames.map(f => f.contentWindow)
+    assert(keys.document.featurePolicy?.allowsFeature('microphone') === false, 'Browser blocks physical capture')
+    manual('start').click()
+    for (let i=0; i<50 && manual('start').hidden; i++) await sleep(100)
+    assert(manual('title').textContent === 'Microphone unavailable', 'Denied capture offers recovery')
+    manual('manual').click()
+    let requests = 0
+    room.navigator.mediaDevices.getUserMedia = async constraints => {
+      requests++
+      assert(constraints.audio && !constraints.video, 'Audio only')
+      return dest.stream
+    }
+    assert(mic('source').textContent === 'Mic off', 'Mic off before start')
+    mic('start').click()
+    const state = [{},{}]
+    const started = performance.now()
+    while (performance.now() - started < 100000) {
+      for (const [i, get] of [mic, manual].entries()) {
+        const cue = get('cue').hidden ? '' : get('command').textContent
+        const s = state[i]
+        if (cue !== s.cue) { s.cue = cue; s.since = performance.now() }
+        const age = performance.now() - s.since
+        const ship = ['LOUDER','SOFTER','ON TARGET'].includes(cue)
+        const target = parseInt(get('target').textContent)
+        const clap = cue === 'CLAP' && age % 650 > 380
+        if (i === 0) {
+          const burst = clap || (cue === 'DARK MODE' && age > 450)
+          gain.gain.value = ship ? Math.SQRT2 * (10 ** (target / 100) - 1) / 95 : burst ? .12 : 0
+        } else if (ship) {
+          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {key:String(Math.round(target / 10))}))
+        } else if (clap && age > (s.lastClap ?? 0) + 300) {
+          get('action').click()
+          s.lastClap = age
+        } else if (cue === 'DARK MODE') {
+          keys.dispatchEvent(new keys.KeyboardEvent('keydown', {code:'KeyD'}))
+        } else if (cue === 'FREEZE') get('action').click()
+        if (!s.finished && ['CRASH!', 'TIME UP', 'TOO LOUD'].includes(cue)) {
+          s.finished = true
+          log((i ? 'Manual ' : 'Mic ') + get('summary').innerText.replace(/\s+/g, ' '))
+        }
+      }
+      if (state.every(s => s.finished)) break
+      await sleep(140)
+    }
+    assert(requests === 1 && !dest.stream.active, 'One request and stream closed')
+    for (const [i,get] of [mic,manual].entries()) {
+      assert(get('command').textContent === 'CRASH!' && get('shipped').textContent === '100% shipped', 'Win and crash')
+      assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
+        get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
+      get('reset').click()
+      await sleep(150)
+      assert(get('time').textContent==='01:30' && get('summary').hidden, 'Replay cleared')
+    }
+    log('DONE')
+  } catch (e) { log('FAIL ' + e.message) }
+  finally {
+    dest.stream.getTracks().forEach(track => track.stop())
+    await ctx.close()
+  }
+}
+</script>
