@@ -95,7 +95,7 @@ const server = createServer((req,res)=>{
     res.end(html)
   } else if (['/round.mjs','/mic.mjs'].includes(req.url)) {
     res.setHeader('Content-Type','text/javascript')
-    res.end(readFileSync(new URL('./game/dist'+req.url,import.meta.url)))
+    res.end(readFileSync(new URL('./site/dist'+req.url,import.meta.url)))
   } else {
     res.writeHead(404)
     res.end()

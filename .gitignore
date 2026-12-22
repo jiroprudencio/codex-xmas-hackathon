@@ -25,4 +25,4 @@ node_modules/
 Thumbs.db
 
 # Buildless Sites source
-!game/dist/
+!site/dist/

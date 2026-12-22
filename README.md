@@ -7,7 +7,7 @@ Play the 90-second, audience-powered deployment game at
 this worktree with Python 3, run the following if the port is free.
 
 ```sh
-python -m http.server 4187 --bind 127.0.0.1 --directory game/dist
+python -m http.server 4187 --bind 127.0.0.1 --directory site/dist
 ```
 
 Choose **Manual mode** to play without mic access. **Play with mic** offers
@@ -57,7 +57,7 @@ exits after three minutes. The oscillator feeds a MediaStream directly
 without using the microphone or speakers. The speech tests use simulated
 recognition results and do not contact a speech provider.
 
-Only `game/dist` and `game/.openai/hosting.json` belong in the private Site.
+Only `site/dist` and `site/.openai/hosting.json` belong in the private Site.
 There is no build step. See [private build review](REVIEW.md).
 
 ## Set up a checkout

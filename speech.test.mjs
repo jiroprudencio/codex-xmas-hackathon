@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { listenForDarkMode } from './game/dist/speech.mjs'
-import { Round } from './game/dist/round.mjs'
+import { listenForDarkMode } from './site/dist/speech.mjs'
+import { Round } from './site/dist/round.mjs'
 
 function checkpoint() {
   const r = new Round()
