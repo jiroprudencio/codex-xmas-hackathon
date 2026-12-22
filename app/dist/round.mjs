@@ -1,5 +1,12 @@
 export const roundSeconds = 90
-const events = [[25, 'slack'], [50, 'conflict'], [75, 'pm'], [90, 'walk'], [99, 'warning']]
+const events = [
+  {percent: 25, phase: 'slack', message: 'Mute Slack. Wake senior instead.'},
+  {percent: 50, phase: 'conflict', message: 'Keep both versions. Twice the code!'},
+  {percent: 75, phase: 'pm', message: 'Dark mode. Lowered the sun.'},
+  {percent: 90, phase: 'walk'},
+  {percent: 99, phase: 'warning'}
+]
+export const commits = events.filter(event => event.message)
 export const limits = { quiet: 16, burst: 32, clap: 54 }
 const rollback = 8
 export const outcomes = ['crash', 'noise', 'timeout']
@@ -41,6 +48,25 @@ export class Round {
   waveTime = 0
   matchedTime = 0
   live = 0
+  streak = 0
+  bestStreak = 0
+
+  get onFire() {
+    return this.streak >= 5 - 1e-8
+  }
+
+  get requestVisible() {
+    const sinceHalf = roundSeconds / 2 - this.left
+    return !this.summary && sinceHalf >= -1e-8 && sinceHalf < 8
+  }
+
+  get latestCommit() {
+    return commits[Math.min(this.next, commits.length) - 1]
+  }
+
+  get merged() {
+    return this.summary?.shipped === 100
+  }
 
   get target() {
     return targetAt(this.waveTime)
@@ -65,6 +91,7 @@ export class Round {
 
   enter(phase) {
     this.phase = phase
+    this.streak = 0
     this.elapsed = 0
     this.still = 0
   }
@@ -107,17 +134,21 @@ export class Round {
     this.left = Math.max(0, this.left - dt)
     if (this.left < 1e-8) return this.finish('timeout')
 
-    // A displayed 16%, 32%, or 54% must actually meet that threshold.
+    // A displayed 16%, 32%, or 54% must actually meet that percent.
     this.live = this.phase === 'ship' ? Math.round(volume * 100) : Math.floor(volume * 100)
     switch (this.phase) {
       case 'ship': {
-        const [threshold, phase] = events[this.next]
+        const {percent, phase} = events[this.next]
         this.waveTime += dt
         const score = match(this.target, this.live)
-        if (score === 1) this.matchedTime += dt
+        if (score === 1) {
+          this.matchedTime += dt
+          this.streak += dt
+          this.bestStreak = Math.max(this.bestStreak, this.streak)
+        } else this.streak = 0
         this.progress += dt * 2.4 * score
-        if (this.progress >= threshold) {
-          this.progress = threshold
+        if (this.progress >= percent) {
+          this.progress = percent
           this.next++
           this.enter(phase)
         }

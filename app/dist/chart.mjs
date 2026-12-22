@@ -20,7 +20,7 @@ function guide(round) {
 }
 
 // Show the last three seconds of input and the next five seconds of the wave.
-export function chart(round) {
+export function chart(round, reduced) {
   const width = canvas.clientWidth, height = canvas.clientHeight
   const ratio = Math.min(devicePixelRatio, 2)
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
@@ -72,12 +72,43 @@ export function chart(round) {
   ctx.beginPath()
   for (const sample of history) ctx.lineTo(x(sample.time - time), y(sample.level))
   stroke(blue)
+  const liveY = y(round?.live ?? 0)
+  if (round?.onFire) flame(x(0), liveY, reduced ? 0 : time, width)
   ctx.beginPath()
-  ctx.arc(x(0), y(round?.live ?? 0), 7, 0, Math.PI * 2)
+  ctx.arc(x(0), liveY, 7, 0, Math.PI * 2)
   ctx.fillStyle = blue
   ctx.fill()
   ctx.strokeStyle = '#100c22'
   ctx.lineWidth = 2
   ctx.stroke()
   return label
+}
+
+
+// Extend behind the cursor so the next target and blue centre remain visible.
+function flame(x, y, time, width) {
+  const unit = width < 500 ? 1.5 : 2.5
+  const flicker = Math.round(Math.sin(time * 16) * 1.5)
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(unit, unit)
+  for (const [colour, inset] of [['#ff492c', 0], ['#ffae32', 2], ['#fff79d', 4]]) {
+    ctx.fillStyle = colour
+    ctx.beginPath()
+    ctx.moveTo(-4, 2)
+    ctx.lineTo(-10 + inset, -2)
+    ctx.lineTo(-13 + inset, -8 + flicker + inset)
+    ctx.lineTo(-7 + inset, -5 + inset)
+    ctx.lineTo(-6, -11 + inset)
+    ctx.lineTo(-3, -16 + flicker + inset * 2)
+    ctx.lineTo(1, -7 + inset)
+    ctx.lineTo(4, -10 - flicker + inset)
+    ctx.lineTo(5 - inset, -2)
+    ctx.lineTo(3 - inset, 2)
+    ctx.fill()
+  }
+  ctx.fillStyle = '#ffd663'
+  ctx.fillRect(-9, -12 - flicker, 1.5, 2)
+  ctx.fillRect(-16, -7 + flicker, 1.5, 1.5)
+  ctx.restore()
 }

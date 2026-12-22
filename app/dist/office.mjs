@@ -177,7 +177,7 @@ function office(t) {
 const colours = {
   x:ink, h:'#412443', a:'#804053', b:'#bb5a53', s:'#ffbf88', r:'#ec8068',
   w:white, v:'#8a79a8', g:'#c9bada', m:mint, l:'#3ab3bd', p:pink, y:gold,
-  c:'#ef354a', d:'#a01e46'
+  c:'#ef354a', d:'#a01e46', k:'#c88055', n:'#80504b', e:'#166351'
 }
 function sprite(x,y,rows,scale=2) {
   rows.forEach((row,j)=>[...row].forEach((key,i)=>{
@@ -260,9 +260,46 @@ function chair(x,y) {
   slab(x-19,y-6,39,4,'#705681')
   for(const j of [-16,0,16]) oval(x+j-3,y-4,7,7,ink)
 }
+// Nora appears behind the monitor while her feature request is on screen.
+const supervisor = [
+  '           xxxxxx    ',
+  '          xhhvvhhx   ',
+  '          xhvvhhhx   ',
+  '        xxxcccccxx   ',
+  '     xxxhhhhhxxxxx   ',
+  '    xhhvvhhhhhhhhxx  ',
+  '   xhvvhhhhhxxhhhhx  ',
+  '  xhhhhhhxxxkkxhhhhx ',
+  '  xhhhhxxkkkkkkxhhhx ',
+  '  xhhxxkkkkkkkkkxhhx ',
+  '  xhxkkxxxkkkxxxkxhx ',
+  ' xhxyyyyyykkkyyyyyyx ',
+  ' xhxywwxwyyyyywwxwyx ',
+  ' xhxywwxwyknkywwxwyx ',
+  ' xhkyyyyyykkkyyyyyyx ',
+  ' xhyykkkknnnkkkkkyyx ',
+  ' xhhxkkkxxxxxkkknxhx ',
+  ' xhhxxnkkwwwkkknxxhx ',
+  '  xxxxnnkkkkkknnxxx  ',
+  '     xxnnnnnnnxx     '
+]
+function drawSupervisor(t) {
+  const bob = Math.round(Math.sin(t*4))
+  slab(201,71,35,30,'#166351')
+  sprite(199,76,['xxmmmwwwwwmmmmmxx','xmemmwwcwwmmmeemx','xememewcweememeex','xemeemcccmemeemex'])
+  sprite(196,35+bob,supervisor)
+  // Raised phone and a gold earring on each side.
+  slab(224,76+bob,14,21,edge)
+  box(226,78+bob,10,14,mint)
+  for (let i=0;i<3;i++) box(228,81+bob+i*3,6-i,1,ink)
+  slab(233,88+bob,7,8,'#c88055')
+}
+
 function coder(t,vol) {
-  const speed=7+vol*17, beat=Math.floor(t*speed)%2
-  const y=49+Math.round(Math.sin(t*speed)*(1+vol))
+  const loud=vol>=.65, busy=vol>=.32
+  const speed=loud?21:busy?14:6
+  const beat=Math.floor(t*speed)%2
+  const y=(loud?45:busy?48:51)+Math.round(Math.sin(t*speed)*(1+vol))
   oval(48,132,94,12,edge)
   chair(84,140)
   slab(86,113,25,20,edge)
@@ -271,7 +308,22 @@ function coder(t,vol) {
   slab(75,85,33,30,'#237491')
   slab(72,88,34,12,'#44c8bb')
   box(76,89,22,3,mint)
-  sprite(70,y,dev)
+  const face=dev.slice()
+  if (!busy) {
+    face[18]='    xhhxrrssssssssssx  '
+    face[19]='    xhhxrrsssxxxxssx   '
+  } else if (loud) {
+    face[10]=' xhhhahhrrxxxssssxxsx   '
+    face[11]=' xxxhhhhsssssssssssxx   '
+    face[13]='xmllmxrxwwwwwxsxwwwwx   '
+    face[14]='xmllmxsxwwxwwxsxwwxwx   '
+    face[15]='xmllmxrxwwwwwxsxwwwwx   '
+    face[17]=' xxmxhsspppsssxxxpppsx  '
+    face[18]='  xxhhxrsssssxxxxxssx   '
+    face[19]='    xhhxrrsssxpppxsx    '
+    face[20]='    xxxxrrrrrxxxxxrx    '
+  }
+  sprite(70,y,face)
   sprite(64,y-16,santaHat)
   slab(100,96,23,10,'#207c91')
   slab(117,95+beat*3,14,8,'#ffbc87')
@@ -280,21 +332,25 @@ function coder(t,vol) {
   box(82,102,20,2,mint)
   slab(106,100-beat*3,14,9,'#ffb57b')
   box(108,102-beat*3,10,2,'#ffe0a9')
-  for(let i=0;i<3;i++) {
-    const offset=(Math.floor(t*9)+i*7)%18
+  if (!busy) return
+  for(let i=0;i<(loud?4:1);i++) {
+    const offset=(Math.floor(t*(loud?17:9))+i*7)%18
     const x=65-offset,y=69+i*7-offset
     box(x,y,3,4,'#72ddeb')
     box(x+1,y,2,2,white)
   }
+  if (!loud) return
   for(let i=0;i<3;i++) {
     const x=118+i*5,y=49-Math.floor(t*6)%2
     box(x,y+3-Math.abs(i-1)*3,2,6,gold)
   }
 }
-function senior(t,phase) {
+function senior(t,phase,vol) {
   const walk=phase==='walk', awake=['review','slack','crash','noise'].includes(phase)
   const x=walk?Math.round(284-39*Math.sin(t*.95)**2):288
-  const y=walk?43+Math.floor(2*Math.sin(t*8)):awake?51:60+Math.round(Math.sin(t*2))
+  const peeking=!walk && !awake && vol>=.65
+  const resting=peeking?53:vol>=.32?57:60
+  const y=walk?43+Math.floor(2*Math.sin(t*8)):awake?51:resting+Math.round(Math.sin(t*2))
   oval(252,134,96,12,edge)
   chair(318,140)
   for(let j=0;j<2;j++) {
@@ -314,13 +370,21 @@ function senior(t,phase) {
     hair[11]=hair[13]=' xsswwwwxrxswwwwxrxrsx '
     hair[12]=' xssxxwwxsxsxxwwxsxssx '
   }
+  if (peeking) {
+    hair[11]=hair[13]=' xwwwwwwxrxsssssxrxrsx '
+    hair[12]=' xwxxwwwxsxsxxxxxsxssx '
+    hair[17]='   xgwwwwwwwwwwwgvx    '
+    hair[18]='    xgwxxxxxwwwgvx     '
+  }
   sprite(x,y,hair)
   sprite(x,y-16,seniorHat)
   if (awake) {
     slab(x+43,y-24,9,15,pink)
     slab(x+44,y-8,7,6,pink)
+  } else if (peeking) {
+    sprite(x+41,y-26,['xyyyyx','yyxxyy','xxxxyy','xxxyyx','xxyyxx','xxxxxx','xxyyxx'],2)
   } else {
-    for(let i=0;i<3;i++) {
+    for(let i=0;i<(vol>=.32?1:3);i++) {
       const z=8+i*2
       const a=x+42+13*i,b=y-23-i*7+Math.floor(Math.sin(t*2+i)*2)
       for(const [offset,col] of [[1,edge],[0,white]]) {
@@ -388,8 +452,9 @@ export function draw(t, round, volume) {
   const phase=round?.phase
   office(t)
   if(round?.dark) box(0,0,400,152,'#121449aa')
+  if (round?.requestVisible) drawSupervisor(t)
   coder(t,volume)
-  senior(t,phase)
+  senior(t,phase,volume)
   desk(t)
   glow(149,82,38,'#57fadd25')
   if(phase==='success') {

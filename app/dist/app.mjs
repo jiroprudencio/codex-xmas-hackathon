@@ -1,6 +1,6 @@
 import './logo.mjs'
 import { draw } from './office.mjs'
-import { Round, outcomes, roundSeconds } from './round.mjs'
+import { Round, commits, outcomes, roundSeconds } from './round.mjs'
 import { prompt } from './prompt.mjs'
 import { chart } from './chart.mjs'
 import { Microphone } from './mic.mjs'
@@ -32,7 +32,10 @@ function reset(error) {
   mic = round = previousPhase = null
   calibration = volume = 0
   slider.value = 0
-  $('summary').hidden = true
+  $('machine').classList.remove('done')
+  $('request').hidden = $('commit').hidden = $('summary').hidden = true
+  $('detail').hidden = false
+  $('tracker').classList.remove('hot')
   $('hud').hidden = $('chart').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
@@ -93,6 +96,20 @@ $('full').onclick = async () => {
 }
 
 function showSummary(result) {
+  $('machine').classList.add('done')
+  const {title, hint} = prompt(round, false)
+  text('stamp', round.merged ? 'PR merged' : 'Unmerged')
+  $('stamp').classList.toggle('merged', round.merged)
+  text('outcome', title)
+  text('report', hint)
+  text('best', Math.floor(round.bestStreak + 1e-8) + 's')
+  const reached = commits.slice(0, round.next)
+  $('log').hidden = !reached.length
+  $('log').replaceChildren(...reached.map(commit => {
+    const line = document.createElement('li')
+    line.textContent = commit.percent + '%  ' + commit.message
+    return line
+  }))
   $('hud').hidden = $('chart').hidden = true
   text('shipped', result.shipped + '% shipped')
   text('accuracy', result.accuracy + '% on target')
@@ -116,7 +133,8 @@ function updateControls() {
   if (!mic) footer('Manual mode', '0–9 or arrows to adjust · Space to mute')
   else footer('Mic live', 'Below 16% counts as quiet')
   if (round.summary) {
-    showSummary(round.summary)
+    $('chart').hidden = true
+    if (over) showSummary(round.summary)
     mic?.close()
     mic = null
     slider.value = 0
@@ -125,6 +143,10 @@ function updateControls() {
     text('reset','Play again')
     if (over) $('reset').focus({preventScroll:true})
   }
+  const commit = round.latestCommit
+  $('commit').hidden = !commit || Boolean(round.summary)
+  $('detail').hidden = !$('commit').hidden
+  if (commit) text('commit', 'Commit ' + commit.percent + '% · ' + commit.message)
   previousPhase = phase
 }
 
@@ -208,8 +230,10 @@ function frame(now) {
     const pad = n => String(n).padStart(2,'0')
     text('time',pad(Math.floor(s/60))+':'+pad(s%60))
     progress(Math.floor(round?.progress || 0))
+    $('request').hidden = !round?.requestVisible
+    $('tracker').classList.toggle('hot', Boolean(round?.onFire))
     if (!round?.summary) {
-      text('target', chart(round))
+      text('target', chart(round, reduced.matches))
       text('loud', (round?.live ?? 0) + '%')
     }
     renderPrompt()

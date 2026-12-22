@@ -41,12 +41,16 @@ button.onclick = async () => {
     }
     assert(mic('source').textContent === 'Mic off', 'Mic off before start')
     mic('start').click()
-    const state = [{},{}]
+    const state = frames.map(() => ({commits: new Set()}))
     const started = performance.now()
     while (performance.now() - started < 100000) {
       for (const [i, get] of [mic, manual].entries()) {
         const cue = get('cue').hidden ? '' : get('command').textContent
         const s = state[i]
+        if (!get('commit').hidden) s.commits.add(get('commit').textContent)
+        if (!get('request').hidden) s.request = true
+        if (get('tracker').classList.contains('hot')) s.fire = true
+        if (cue === 'PR MERGED') s.merged = true
         if (cue !== s.cue) { s.cue = cue; s.since = performance.now() }
         const age = performance.now() - s.since
         const ship = ['LOUDER','SOFTER','ON TARGET'].includes(cue)
@@ -76,11 +80,23 @@ button.onclick = async () => {
       assert(get('command').textContent === 'CRASH!' && get('shipped').textContent === '100% shipped', 'Win and crash')
       assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
         get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
-      get('reset').click()
-      await sleep(150)
-      assert(get('time').textContent==='01:30' && get('summary').hidden, 'Replay cleared')
+      const s = state[i]
+      assert(s.fire && s.request && s.merged, 'Flame, supervisor and PR merge')
+      assert(s.commits.size === 3 && get('log').children.length === 3, 'Commit messages and receipt')
+      assert(get('stamp').textContent === 'PR merged' && get('report').textContent.includes('audience'), 'Stamped incident report')
     }
-    log('DONE')
+    log('ROUNDS PASSED')
+    button.textContent = 'Check replay'
+    button.disabled = false
+    button.onclick = async () => {
+      for (const get of [mic,manual]) {
+        get('reset').click()
+        await sleep(200)
+        assert(get('time').textContent==='01:30' && get('summary').hidden && get('commit').hidden &&
+          get('request').hidden && !get('tracker').classList.contains('hot'), 'Replay cleared')
+      }
+      log('DONE')
+    }
   } catch (e) { log('FAIL ' + e.message) }
   finally {
     dest.stream.getTracks().forEach(track => track.stop())

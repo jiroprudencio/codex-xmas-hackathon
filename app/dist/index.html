@@ -21,12 +21,15 @@
   <main>
     <header>
       <h1><canvas width="150" height="24" aria-label="SHHHIP IT" id="logo">SHHHIP IT</canvas></h1>
+      <div id="request" role="status" hidden>
+        <b>Nora · Supervisor</b> Can we print a receipt for every deploy?
+      </div>
       <nav aria-label="Game settings">
         <button id="guide" aria-label="How to play"><svg><use href="#help"/></svg><span>How to play</span></button>
         <button id="full" aria-label="Toggle fullscreen" title="Toggle fullscreen"><svg><use href="#expand"/></svg></button>
       </nav>
     </header>
-    <section aria-label="Deployment game" class="machine">
+    <section aria-label="Deployment game" id="machine" class="machine">
       <div class="hud" id="hud">
         <div class="time">
           <div class="label"><svg><use href="#clock"/></svg>Time left</div>
@@ -38,23 +41,31 @@
         </div>
         <div class="levels">
           <span>Target <b id="target">55%</b></span>
-          <span>Live <b id="loud">0%</b></span>
+          <span id="tracker">Live <b id="loud">0%</b></span>
         </div>
       </div>
       <section id="summary" aria-label="Round summary" hidden>
-        <div class="result">
-          <h2>Round summary</h2>
-          <strong id="shipped"></strong>
-          <span id="accuracy"></span>
+        <div class="receipt-head">
+          <div><h2>SHHHIP IT</h2><b>Deployment receipt</b></div>
+          <strong id="stamp"></strong>
         </div>
+        <div class="total"><strong id="shipped"></strong><b id="accuracy"></b></div>
         <dl>
           <div><dt>Time used</dt><dd id="seconds"></dd></div>
+          <div><dt>Best streak</dt><dd id="best"></dd></div>
           <div><dt>Claps</dt><dd id="claps"></dd></div>
           <div><dt>Freezes</dt><dd id="freezes"></dd></div>
           <div><dt>Reviews</dt><dd id="reviews"></dd></div>
           <div><dt>Lost</dt><dd id="lost"></dd></div>
           <div><dt>Dark mode</dt><dd id="darkResult"></dd></div>
         </dl>
+        <ol id="log" aria-label="Commit history"></ol>
+        <div class="incident">
+          <h3 id="outcome"></h3>
+          <p id="report"></p>
+        </div>
+        <div class="barcode" aria-hidden="true"></div>
+        <small>Printed for Nora · Night shift</small>
       </section>
       <div class="scene">
         <canvas id="office" width="400" height="152" role="img" aria-label="A frantic developer and a sleepy senior wear Santa hats beside a Christmas tree as snow falls outside."></canvas>
@@ -82,11 +93,11 @@
         </div>
       </div>
     </section>
-    <footer><span id="source">Mic off</span><span id="detail">Local volume detection · No recording</span></footer>
+    <footer><span id="source">Mic off</span><span id="detail">Local volume detection · No recording</span><span id="commit" role="status" hidden></span></footer>
     <dialog id="how" aria-labelledby="instructions">
       <h2 id="instructions">How to play</h2>
       <p>Ship in 90 seconds. Start quietly for mic calibration, then follow the big cue together.</p>
-      <p><b>FOLLOW THE WAVE</b> · Look right for the next rise, dip, or hold. The pattern repeats every 20 seconds of shipping. Keep the blue dot in the gold band for maximum speed. Accuracy shows how much shipping time you spent in the band.</p>
+      <p><b>FOLLOW THE WAVE</b> · Look right for the next rise, dip, or hold. The pattern repeats every 20 seconds of shipping. Keep the blue dot in the gold band for maximum speed. Stay in the band for five seconds to set your tracker on fire. The flame is cosmetic. Accuracy measures time in the band.</p>
       <p><b>MANUAL</b> · Drag the slider, press 0–9 for 0–90%, or use the arrow keys for fine control. Space mutes instantly.</p>
       <p><b>CLAP</b> · Pause, then clap three times with gaps. Resolve the merge conflict at 50%. You can also tap C or the clap button.</p>
       <p><b>FREEZE</b> · Go below 16% or use Mute. Noise when the senior wakes or sleepwalks costs eight percentage points.</p>
