@@ -106,10 +106,10 @@ const server = createServer((req,res)=>{
     res.setHeader('Content-Type','text/html')
     res.end(readFileSync(new URL('./browser-check.html',import.meta.url)))
   } else if (/^\/(index\.html|style\.css|[a-z]+\.mjs)$/.test(req.url) &&
-      existsSync(new URL('./site/dist'+req.url,import.meta.url))) {
+      existsSync(new URL('./shhhip/dist'+req.url,import.meta.url))) {
     const type = req.url.endsWith('.mjs') ? 'javascript' : req.url.split('.').pop()
     res.setHeader('Content-Type','text/' + type + '; charset=utf-8')
-    res.end(readFileSync(new URL('./site/dist'+req.url,import.meta.url)))
+    res.end(readFileSync(new URL('./shhhip/dist'+req.url,import.meta.url)))
   } else {
     res.writeHead(404)
     res.end()

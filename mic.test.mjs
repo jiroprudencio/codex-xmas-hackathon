@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Microphone } from './site/dist/mic.mjs'
+import { Microphone } from './shhhip/dist/mic.mjs'
 
 test('permission is lazy, refused permission releases audio', async () => {
   let opened = 0
