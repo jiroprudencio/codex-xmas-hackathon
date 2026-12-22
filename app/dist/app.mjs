@@ -27,7 +27,7 @@ function footer(mode, note) {
   $('source').classList.toggle('live', Boolean(mic?.active))
 }
 
-function reset(error) {
+function reset(error, hint = 'Try the mic again or choose manual mode to play without audio.') {
   mic?.close()
   mic = round = previousPhase = null
   calibration = volume = 0
@@ -41,7 +41,7 @@ function reset(error) {
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
-    ? 'Try the mic again or choose manual mode to play without audio.'
+    ? hint
     : 'Follow the gold wave with your volume. Ship in 90 seconds.')
   footer('Mic off', 'Local volume detection · No recording')
 }
@@ -57,6 +57,11 @@ function begin() {
   $('title').focus({preventScroll:true})
 }
 
+function showCalibration() {
+  message('Measuring the room…', 'Keep quiet for two seconds.')
+  footer('Mic live', 'Calibrating background noise')
+}
+
 $('title').tabIndex = -1
 $('start').onclick = async () => {
   const request = mic = new Microphone()
@@ -67,10 +72,14 @@ $('start').onclick = async () => {
     if (request !== mic) return request.close()
     calibration = 2
     last = performance.now()
-    message('Measuring the room…', 'Keep quiet for two seconds.')
-    footer('Mic live', 'Calibrating background noise')
-  } catch {
-    if (mic === request) reset('Microphone unavailable')
+    if (micReady(0)) showCalibration()
+  } catch (error) {
+    if (mic !== request) return
+    reset('Microphone unavailable', {
+      NotAllowedError: 'Access blocked. Open the game directly and allow the mic, or use manual mode.',
+      NotFoundError: 'No microphone found. Connect one or use manual mode.',
+      NotReadableError: 'The browser could not read this input. Check the selected mic or use manual mode.'
+    }[error.name])
   }
 }
 $('manual').onclick = () => {
@@ -160,7 +169,7 @@ action.onclick = () => {
 }
 
 window.addEventListener('keydown', e => {
-  if (!round || round.summary || $('how').open || e.altKey || e.ctrlKey || e.metaKey) return
+  if (!round || round.summary || mic?.waitingFor || $('how').open || e.altKey || e.ctrlKey || e.metaKey) return
   if ((e.code === 'KeyC' && round.clapping) || (e.code === 'KeyD' && round.phase === 'pm')) {
     if (!e.repeat) action.click()
     return
@@ -218,11 +227,40 @@ function renderPrompt() {
   text('spoken', command + ' ' + (round.clapping ? count : ''))
 }
 
+// Never calibrate, advance a checkpoint, or count silence without live input.
+function micReady(dt) {
+  const wasWaiting = mic.waitingFor
+  const state = mic.check(dt)
+  if (state === 'waiting') {
+    if (!wasWaiting) {
+      $('cue').hidden = $('action').hidden = true
+      $('title').classList.remove('panic')
+      text('spoken', '')
+      text('loud', '–')
+      message('Waiting for microphone…', 'Check your input. Play resumes when the mic is ready.')
+      footer('Mic paused', 'Waiting for input')
+    }
+    return false
+  }
+  if (state !== 'ready') {
+    if (state === 'ended') reset('Microphone disconnected')
+    else if (state === 'muted') reset('Microphone still muted', 'Check the selected input and its mute switch, or use manual mode.')
+    else reset('Browser audio stopped', 'Retry with this tab active, or choose manual mode.')
+    return false
+  }
+  if (wasWaiting) {
+    if (round) updateControls()
+    else showCalibration()
+    return false
+  }
+  return true
+}
+
 function frame(now) {
   const dt = Math.max(0,(now-last)/1000)
   last = now
   if (!$('how').open && !document.hidden) {
-    if (mic && (round || calibration) && !mic.active) reset('Microphone disconnected')
+    if (mic && (round || calibration) && !micReady(dt)) return requestAnimationFrame(frame)
     if (calibration) {
       mic.calibrate()
       calibration = Math.max(0,calibration-dt)
@@ -238,7 +276,7 @@ function frame(now) {
       if (round.phase !== previousPhase) updateControls()
     }
   }
-  if (!painted || now-painted>=1000/30) {
+  if (!mic?.waitingFor && (!painted || now-painted>=1000/30)) {
     painted = now
     const s = Math.ceil(round?.left ?? roundSeconds)
     const pad = n => String(n).padStart(2,'0')
