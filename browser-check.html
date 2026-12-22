@@ -56,7 +56,11 @@ button.onclick = async () => {
         if (!get('commit').hidden) s.commits.add(get('commit').textContent)
         if (!get('request').hidden) s.request = true
         if (get('tracker').classList.contains('hot')) s.fire = true
-        if (cue === 'PR MERGED') s.merged = true
+        if (cue === 'PR MERGED' && !s.merged) {
+          s.merged = true
+          s.cleanMerge = get('percent').textContent === '100%' && get('source').textContent === 'Mic off' &&
+            !get('target').getClientRects().length && !get('loud').getClientRects().length
+        }
         if (cue !== s.cue) { s.cue = cue; s.since = performance.now() }
         const age = performance.now() - s.since
         const ship = ['LOUDER','SOFTER','ON TARGET'].includes(cue)
@@ -89,6 +93,7 @@ button.onclick = async () => {
       assert(parseInt(get('accuracy').textContent) > 80 && get('claps').textContent === '3/3' &&
         get('freezes').textContent === '3/3' && get('darkResult').textContent === (i ? 'Manual' : 'Volume'), 'Accuracy and milestones')
       const s = state[i]
+      assert(s.cleanMerge, 'Merge hides the final target and live reading')
       assert(s.jobs.size >= 8 && s.ticket && s.panic, 'Queue, bug ticket and office panic')
       assert(Number(get('tickets').textContent) >= 1, 'Ticket count on receipt')
       assert(s.fire && s.request && s.merged, 'Flame, supervisor and PR merge')
@@ -102,6 +107,8 @@ button.onclick = async () => {
       for (const get of [mic,manual]) {
         get('reset').click()
         await sleep(200)
+        assert(get('target').getClientRects().length && get('loud').getClientRects().length &&
+          get('start').ownerDocument.activeElement === get('start'), 'Volume labels and start focus restored')
         assert(get('time').textContent==='01:30' && get('summary').hidden && get('commit').hidden &&
           get('request').hidden && get('queue').hidden && !get('tracker').classList.contains('hot'), 'Replay cleared')
       }

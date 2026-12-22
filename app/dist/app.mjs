@@ -37,7 +37,7 @@ function reset(error) {
   $('detail').hidden = false
   $('tracker').classList.remove('hot')
   $('title').classList.remove('panic')
-  $('hud').hidden = $('chart').hidden = false
+  $('hud').hidden = $('levels').hidden = $('chart').hidden = false
   $('controls').hidden = true
   $('choices').hidden = $('start').hidden = false
   message(error || 'Ready to deploy?', error
@@ -111,7 +111,7 @@ function showSummary(result) {
     line.textContent = commit.percent + '%  ' + commit.message
     return line
   }))
-  $('hud').hidden = $('chart').hidden = true
+  $('hud').hidden = true
   text('shipped', result.shipped + '% shipped')
   text('accuracy', result.accuracy + '% on target')
   text('seconds', result.seconds + 's')
@@ -135,7 +135,7 @@ function updateControls() {
   if (!mic) footer('Manual mode', '0–9 or arrows to adjust · Space to mute')
   else footer('Mic live', 'Below 16% counts as quiet')
   if (round.summary) {
-    $('chart').hidden = true
+    $('levels').hidden = $('chart').hidden = true
     if (over) showSummary(round.summary)
     mic?.close()
     mic = null
